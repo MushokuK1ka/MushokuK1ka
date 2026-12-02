@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="从测控柜样件出发，沿着铰链、材质和 Prefab 检查一次完整的模型导入。">
+  <meta name="description" content="从空场景做一个铰链柜门，导出带层级的 FBX，在 Unity 中绑定门轴，比较开门前后的端点位置。">
   <title>用 Blender 做一扇能在 Unity 里打开的柜门 | tsumugi.</title>
   <link rel="stylesheet" href="/style.css?v=20261119-themes">
   <link rel="stylesheet" href="/article-figures.css">
@@ -40,10 +40,10 @@
   <div class="reading-grid">
     <article class="reading-article">
       <div class="article-content">
-<p>天演的第一个三维样件是一台测控柜。隔着门上的透明窗，可以看见里面的五块插卡。打开门，观察窗、把手和门上的灯都应随门移动，插卡和导轨留在原处。这个动作把一张效果图里看不出来的问题都摆了出来：哪些零件是一组？绕哪里转？从 Blender 导到 Unity 以后，这些关系还在吗？</p>
+<p>目标是做出一件能操作的物体：按一下按钮，柜门打开 90°，把手跟着移动，柜里的搁板留在原位。天演测控柜样件有观察窗、门灯和五块插卡。第一次练习只需要柜壳、搁板、门板和把手。零件少了，轴放错几厘米也容易看出来。</p>
+<p>准备 Blender 和带 3D 模板的 Unity 或团结编辑器。下面用 Blender 的 Python 脚本生成模型，脚本在 Blender 自带的编辑器运行，无需另装 Python。教程尺寸以米计，用的是虚构的小柜子。</p>
 <h2>先决定哪些零件一起动</h2>
-<p>参考照片能看清插卡数量、面板颜色和端子的布局，但照片里没有标尺。样件据此安排零件的位置，柜体尺寸按比例估算。建模时统一用米，面板尺寸用毫米显示；在场景中摆放整台柜子时，只移动柜体根节点。</p>
-<p>门的转轴放在一侧铰链的轴线上。如果把轴放在门板中心，开门时把手和铰链会一起绕门心画圆，靠铰链的一侧就会穿进柜体。项目在 Blender 里放了一个没有网格的空对象作为门轴，再把会随门转动的部件挂在它下面。</p>
+<p>从上方观察，在门板贴近铰链的一端做个记号。开门时，把手应当画出一段圆弧，记号则应留在铰链的位置。拖动下图的角度，比较两幅图中方块与空心圆的距离。</p>
 <figure class="project-diagram door-pivot-demo">
 <figcaption>从上方看，门沿哪条弧线打开？</figcaption>
 <div class="pivot-pair">
@@ -61,13 +61,99 @@
 <li><strong>转动支</strong>　铰链轴带动门板、观察窗、把手和门灯。铰链所在的轴线保持原位，把手绕轴画弧。</li>
 </ol>
 </figure>
+<p>先在电脑上建一个空目录，例如 <code>cabinet-lesson</code>。在 Blender 选择 <strong>File → New → General</strong>，在 3D 视图按 <code>A</code> 选中默认物体，按 <code>X</code> 确认删除。把新文件保存为该目录下的 <code>cabinet.blend</code>。切到 <strong>Scripting</strong> 工作区，在文本编辑器点 <strong>New</strong>，粘贴以下代码，点 <strong>Run Script</strong>。代码会在同一目录写出 <code>WorkshopCabinet.fbx</code>。第一次运行请用空目录，以免覆盖同名练习文件。</p>
+<pre><code class="language-python">import bpy
+from pathlib import Path
+
+if not bpy.data.filepath:
+    raise RuntimeError(&quot;请先把新的 Blender 文件保存到练习目录&quot;)
+if &quot;WorkshopCabinet&quot; in bpy.data.objects:
+    raise RuntimeError(&quot;这个文件里已经有练习模型&quot;)
+
+def empty(name, parent, xyz):
+    obj = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(obj)
+    obj.parent = parent
+    obj.location = xyz
+    obj.empty_display_size = 0.06
+    return obj
+
+def box(name, parent, xyz, size):
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    obj = bpy.context.object
+    obj.name = name
+    obj.parent = parent
+    obj.location = xyz
+    obj.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return obj
+
+root = empty(&quot;WorkshopCabinet&quot;, None, (0, 0, 0))
+box(&quot;Back&quot;, root, (0, 0.18, 0.6), (0.8, 0.04, 1.2))
+for x in (-0.39, 0.39):
+    box(&quot;Side&quot;, root, (x, 0, 0.6), (0.02, 0.36, 1.2))
+box(&quot;Shelf&quot;, root, (0, 0, 0.5), (0.76, 0.34, 0.03))
+
+hinge = empty(&quot;Hinge&quot;, root, (-0.40, -0.21, 0.6))
+box(&quot;Door&quot;, hinge, (0.40, 0, 0), (0.80, 0.025, 1.16))
+box(&quot;Handle&quot;, hinge, (0.70, -0.025, 0), (0.04, 0.05, 0.14))
+empty(&quot;ClosedTip&quot;, hinge, (0.8, 0, 0))
+empty(&quot;OpenTip&quot;, root, (-0.40, -1.01, 0.6))
+
+bpy.ops.object.select_all(action='DESELECT')
+for obj in [root, *root.children_recursive]:
+    obj.select_set(True)
+bpy.context.view_layer.objects.active = root
+fbx = Path(bpy.data.filepath).with_name(&quot;WorkshopCabinet.fbx&quot;)
+bpy.ops.export_scene.fbx(filepath=str(fbx), use_selection=True,
+    object_types={'MESH', 'EMPTY'}, axis_forward='-Z', axis_up='Y',
+    apply_scale_options='FBX_SCALE_UNITS', bake_anim=False)
+</code></pre>
+<p>回到 <strong>Layout</strong>，按 <code>Home</code>（或 <strong>View → Frame All</strong>）查看全部物体。大纲视图中展开 <code>WorkshopCabinet</code>：<code>Door</code>、<code>Handle</code>、<code>ClosedTip</code> 都在 <code>Hinge</code> 下，<code>Shelf</code> 和 <code>OpenTip</code> 在柜体根节点下。按 <code>Ctrl+S</code> 保存带模型的 Blender 文件。</p>
+<p>这里最容易写错的是门板的横坐标。铰链已在柜体左边，门板中心再向右 <strong>0.40 m</strong>，刚好是门宽的一半。代码里的 <code>(0.40, 0, 0)</code> 是相对父节点的坐标。如果把中心也设为零，门会有一半伸到铰链左侧。可以在物体模式选中 <code>Hinge</code>，按 <code>R</code>、<code>Z</code>、输入 <code>-90</code> 并回车。从上方看，门尖应落在 <code>OpenTip</code> 上。按 <code>Ctrl+Z</code> 回到关门姿态。</p>
 <h2>把层级一起交给引擎</h2>
-<p>源文件保存关门和开门两种姿态。导出 FBX 时选中设备根和子对象，保留网格与空对象，采用关门姿态；摄影棚、灯光和制作参考图留在 Blender。空对象本身不会出现在画面里，但如果导出时把它过滤掉，门的旋转中心也就丢了。</p>
-<p>FBX 先在空白 Blender 场景里重新导入。把同名部件的外包尺寸和位置与源文件逐一比较，可以发现单位变动、漏件和层级错位。接下来还要在实际使用的引擎里开一次门。Blender 用 Z 轴向上，团结编辑器里的场景用 Y 轴向上，静止时外观正确并不能说明旋转方向也正确。观察贴近铰链的一边是否留在原处，再看把手是否向柜外移动，就能判断轴的位置和开门方向。</p>
+<p>脚本已经导出了 FBX。以后自己更换了网格，可以从 <strong>File → Export → FBX</strong> 再导出。先在大纲视图选中柜体根和全部子物体，勾选 <strong>Selected Objects</strong>，对象类型同时保留 <strong>Mesh</strong> 与 <strong>Empty</strong>，轴设为 <strong>-Z Forward、Y Up</strong>，单位缩放选 <strong>FBX Units Scale</strong>，关闭动画烘焙。门轴和两个端点都是空对象，只导出网格会丢掉三个参考点。</p>
+<ol>
+<li>在 Unity Hub 或团结 Hub 创建一个 <strong>3D</strong> 工程，把 FBX 拖进 Project 面板的 <code>Assets</code>。在 Project 面板选中 FBX，打开 Inspector 的 <strong>Model</strong> 页，保持导入比例为 1 并采用文件单位。再把 FBX 从 Project 拖入 <strong>Hierarchy</strong>。</li>
+<li>展开场景中的模型实例，找出 <code>Hinge</code>、<code>ClosedTip</code> 和 <code>OpenTip</code>。门宽应在场景里占 <strong>0.8 个 Unity 单位</strong>。若模型差了整整 100 倍，先查导出单位和 Model 的单位换算。单独放大门板，会让把手和参考点留在原来的位置。</li>
+<li>在 Scene 视图里选中柜体后按 <code>F</code> 聚焦。绕到有把手的一面，稍微从侧上方看，给门打开的一侧留出画面。再在 Hierarchy 选中 <strong>Main Camera</strong>，用 <strong>GameObject → Align With View</strong> 将相机移到当前观察位置。切至 Game 标签页，应当看见关着的柜门。</li>
+</ol>
 <h2>给柜门、灯和时间各留一个入口</h2>
-<p>Prefab 是引擎中可以反复放入场景的对象模板。这个样件把门轴、两盏灯的渲染组件和一份离线样本表分别绑定到模板上。启动时，脚本保存柜门当时的旋转值。之后每次开门都先回到这个基准，再旋转到打开角度；连续操作时，角度不会越加越大。</p>
-<p>门的位置、灯的亮灭和仪表的读数分开保存。拖动回放时间时，界面重新从样本表取数。按开门按钮只改变门轴。检查这两个动作是否混在一起，有一个简单办法：停在同一帧，记下读数与灯态，打开门再关上。画面里应该只有门的位置改变。样件在团结编辑器的 Play Mode 里做过这项检查，也实际倒拖了时间条，观察读数回到较早样本。</p>
-<p>这套拆分后来用于其余四款设备。电表的透明端盖、控制器和逆变器的检修门各自有转轴，显示内容和灯态可以单独更新。看起来相似的两个面板，一个可能装在门上，另一个可能固定在机壳上。建模时先问一句“开盖时它要跟谁走”，比导出后再修脚本更直接。</p>
+<p>在 <code>Assets</code> 新建 C# 脚本，文件名必须是 <code>CabinetDoor.cs</code>。用下面的内容替换文件，保存，等编辑器编译结束。把脚本拖到 Hierarchy 中的柜体实例根上。Inspector 会出现三个 Transform 槽，把<strong>同一个场景实例</strong>中的三个同名节点拖到对应槽位。</p>
+<pre><code class="language-csharp">using UnityEngine;
+
+public class CabinetDoor : MonoBehaviour
+{
+    public Transform hinge, closedTip, openTip;
+    Quaternion closedPose, openPose;
+    bool opened;
+
+    void Awake()
+    {
+        Transform frame = hinge.parent;
+        Vector3 start = frame.InverseTransformPoint(closedTip.position) - hinge.localPosition;
+        Vector3 end = frame.InverseTransformPoint(openTip.position) - hinge.localPosition;
+        closedPose = hinge.localRotation;
+        openPose = Quaternion.FromToRotation(start, end) * closedPose;
+    }
+
+    public void SetOpen(bool open)
+    {
+        opened = open;
+        hinge.localRotation = open ? openPose : closedPose;
+    }
+
+    void OnGUI()
+    {
+        if (GUI.Button(new Rect(16, 16, 120, 36), opened ? &quot;Close&quot; : &quot;Open&quot;))
+            SetOpen(!opened);
+    }
+}
+</code></pre>
+<p>按 <strong>Play</strong>，在 <strong>Game</strong> 页点击左上角 <strong>Open</strong>。门应当向外打开，把手靠近原本位于柜前的目标点。再点 <strong>Close</strong>，门回到关门位置。反复开合几次，搁板不应跟着转。退出 Play 模式后，把配好脚本的场景实例拖回 <code>Assets</code>；编辑器询问时选 <strong>Prefab Variant</strong>，以后便能把这套绑定一起放进其他场景。</p>
+<p>为什么要多放两个空对象？Blender 场景以 Z 为上，Unity 场景以 Y 为上，导入后物体的局部轴还可能带着转换旋转。这里让 <code>ClosedTip</code> 和 <code>OpenTip</code> 描述同一门尖的起止位置。两点到门轴都是 <strong>0.8 m</strong>，两条方向互相垂直。<code>FromToRotation</code> 计算从关门方向到开门方向的旋转。计算前把两个世界坐标都换成门轴父节点的坐标，柜子即使在场景里转了个方向，这个角度仍然有效。每次点击都从保存的关门姿态取值，开合次数不会累加到角度上。<a href="https://docs.unity3d.com/2022.3/Documentation/ScriptReference/Quaternion.FromToRotation.html">Unity 的 FromToRotation</a></p>
+<p>如果按钮出现、画面却没动，先在 Play 模式点按钮，看 <code>Hinge</code> 的 Inspector 中 Rotation 是否变化。数值变化而门不动，检查 <code>Door</code> 的父节点；门和搁板一起动，检查是不是把根节点拖进了 Hinge 槽；门能动但相机里看不到，回到 Scene 视图从侧面观察。这样每一步都能缩小出错的范围。</p>
+<p>天演原样件把门的开合、两盏灯的状态和样本时间分别绑定。这里可以先做一个小扩展：把一块小立方体挂在 <code>Hinge</code> 下当作门灯，再把另一块挂在柜体根节点上。把门打开，只有门上的小块会动。以后给它们接入亮灭状态时，就知道灯的<strong>位置</strong>该跟哪组零件，亮灭又该从哪里单独更新。</p>
       </div>
       <nav class="article-actions" aria-label="文章分享">
         <button class="button button-outline" type="button" data-copy-link hidden>复制链接</button>

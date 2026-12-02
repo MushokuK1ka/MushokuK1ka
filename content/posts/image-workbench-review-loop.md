@@ -1,16 +1,156 @@
 ---
-title: "图像工作台开发：让候选图经过返工、复核和归档"
+title: "从零做一个图像审稿工作台：候选图、返工与归档"
 date: "2026-11-19"
-description: "用本地模拟页串起提示词、候选图和审图结果，记录同一张原图如何经过返工、待复核与中断恢复。"
+description: "用一个本地 Python 脚本做出图像审稿工作台。亲手审两稿招牌，试一次选错文件，最后从记录中导出成品。"
 ---
 
-“再画一张”可以指两件事。画面里的人物右手和杯柄粘在一起，应当保留主题，把这处缺陷改好。上一张已经合格，想为同一组插画拍另一个镜头，则要主动换机位。如果所有图片都按生成顺序扔进同一个文件夹，隔天很难找出哪两张是同一稿的前后版本。
+第一稿招牌右侧少了半个字，第二稿把字移到了正中。交付时，怎样保证发出去的是第二次看到的原图？这次练习从一个空目录开始，画两份能用浏览器打开的 SVG，把退稿原因、修改后的图和最终结论串起来。整个过程在本机运行，只需 Python 3.9 或更新版本。
 
-这个工作台最初设想由三个窗口分别写提示词、生图和审图。开发时先用 Node.js、Playwright 和三个本地模拟页把交接过程跑通。下文的图像与审图意见都是测试样本，整个演练没有向真实生图服务提交请求。
+## 准备工作目录，保存脚本
 
-## 返工沿用编号，换构图另起一张
+在 PowerShell 里选一个存放练习的目录，执行下面的命令。看到 Python 的版本号后，在打开的空文件里粘贴下方完整源码，保存为 UTF-8 编码的 `gallery.py`。如果电脑只有 `python` 命令，把文中的 `py -3` 换成 `python`。
 
-每个任务都有编号，每次出图另有尝试号。以模拟主题“雨夜花店”为例，第一张候选图记作 `0001-1`。审图页要求修正手与杯柄的位置，提示词页接回原来的主题、场景、构图和这条意见，再写一次。同一任务的第二张因此叫 `0001-2`。审图通过后，它才进入成品目录；接下来为另一个镜头新开的任务是 `0002`。
+```powershell
+mkdir image-review-lab
+cd image-review-lab
+py -3 --version
+notepad gallery.py
+```
+
+<details>
+<summary>展开完整源码 · gallery.py</summary>
+
+```python
+import argparse
+import hashlib
+import sqlite3
+from pathlib import Path
+
+def drawing(task, attempt):
+    # 第一稿的招牌被画布右边缘裁切，第二稿居中。
+    x = 316 if attempt == 1 else 160
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160">
+<rect width="320" height="160" fill="#182b43"/>
+<rect x="42" y="82" width="236" height="62" fill="#7f5a66"/>
+<rect x="64" y="90" width="62" height="50" fill="#ffd37e"/>
+<text x="{x}" y="64" font-size="24" text-anchor="middle" fill="white">雨夜花店</text>
+<text x="6" y="154" font-size="11" fill="white">{task:04}-{attempt}</text></svg>'''.encode()
+
+p = argparse.ArgumentParser()
+sub = p.add_subparsers(dest="command", required=True)
+sub.add_parser("make").add_argument("task", type=int)
+judge = sub.add_parser("judge")
+judge.add_argument("task", type=int)
+judge.add_argument("file", type=Path)
+judge.add_argument("verdict", choices=["pass", "retry", "uncertain"])
+judge.add_argument("note")
+sub.add_parser("export")
+a = p.parse_args()
+root = Path("gallery")
+root.mkdir(exist_ok=True)
+db = sqlite3.connect(root / "journal.db")
+db.row_factory = sqlite3.Row
+db.execute("""CREATE TABLE IF NOT EXISTS shots(
+    task INTEGER, attempt INTEGER, image BLOB, verdict TEXT, note TEXT,
+    PRIMARY KEY(task, attempt))""")
+with db:
+    db.execute("BEGIN IMMEDIATE")
+    if a.command == "export":
+        folders = {"pass": "accepted", "uncertain": "review", "retry": "rejected"}
+        for row in db.execute("SELECT * FROM shots WHERE verdict IS NOT NULL ORDER BY task, attempt"):
+            folder = root / folders[row["verdict"]]
+            folder.mkdir(exist_ok=True)
+            name = f'{row["task"]:04}-{row["attempt"]}'
+            (folder / (name + ".txt")).write_text(row["note"], encoding="utf-8")
+            if row["verdict"] != "retry":
+                (folder / (name + ".svg")).write_bytes(row["image"])
+            print(folder / name)
+    else:
+        if a.task < 1:
+            raise SystemExit("任务号从 1 开始")
+        row = db.execute("SELECT * FROM shots WHERE task=? ORDER BY attempt DESC LIMIT 1",
+                         (a.task,)).fetchone()
+        if a.command == "make":
+            if row and row["verdict"] is None:
+                attempt, image = row["attempt"], row["image"]
+            else:
+                if row and (row["verdict"] != "retry" or row["attempt"] >= 2):
+                    raise SystemExit("这个任务已结束，请换任务号")
+                attempt = row["attempt"] + 1 if row else 1
+                if row:
+                    print("沿用上一稿的意见：", row["note"])
+                image = drawing(a.task, attempt)
+                db.execute("INSERT INTO shots(task,attempt,image) VALUES(?,?,?)",
+                           (a.task, attempt, image))
+            original = root / f"{a.task:04}-{attempt}.svg"
+            original.write_bytes(image)
+            (root / "preview.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80">'
+                '<circle cx="80" cy="40" r="28" fill="orange"/></svg>', encoding="utf-8")
+            print(original)
+        else:
+            if not row or row["verdict"] is not None:
+                raise SystemExit("没有等待审阅的候选图")
+            if hashlib.sha256(a.file.read_bytes()).digest() != hashlib.sha256(row["image"]).digest():
+                raise SystemExit("选中的文件与这次候选原图不同")
+            db.execute("UPDATE shots SET verdict=?,note=? WHERE task=? AND attempt=?",
+                       (a.verdict, a.note, a.task, row["attempt"]))
+            print(f'{a.task:04}-{row["attempt"]} {a.verdict}')
+```
+
+</details>
+
+程序分成三件事。`make` 制作候选图，`judge` 记录对指定文件的意见，`export` 把已经审过的图整理进目录。SQLite 随 Python 提供，第一次运行时会创建 `gallery/journal.db`。数据库里每一行对应一稿，主键是 `(task, attempt)`。第一个数字代表要画的那张图，第二个数字才是改了几稿。
+
+## 画第一稿，故意选错一次文件
+
+```powershell
+py -3 gallery.py make 1
+Start-Process .\gallery\0001-1.svg
+Start-Process .\gallery\preview.svg
+```
+
+浏览器打开的两幅图应该明显不同：`0001-1.svg` 画着花店，右边的招牌文字超出了画布；`preview.svg` 只有一个橙色圆点。这个夸张的差别是特意留给测试的。实际网页的预览和原图往往长得很像，单凭看一眼很难发现拿错文件。
+
+先把预览送去审稿。
+
+```powershell
+py -3 gallery.py judge 1 .\gallery\preview.svg pass "同意交付"
+```
+
+终端会显示「选中的文件与这次候选原图不同」，任务仍等着审阅。这一步先读所选文件的字节，算出 SHA-256，再和数据库中这一稿原图的摘要比较。之后即使有人把 `preview.svg` 改名为 `0001-1.svg`，内容不符仍会被发现。摘要只能回答文件内容是否相同，招牌有没有画全还得看图。
+
+## 第一次返工沿用任务号
+
+```powershell
+py -3 gallery.py judge 1 .\gallery\0001-1.svg retry "招牌文字被右边缘截断，请将文字居中"
+py -3 gallery.py make 1
+Start-Process .\gallery\0001-2.svg
+```
+
+终端会先打印上一稿的意见，再给出 `0001-2.svg`。打开第二稿，招牌已经居中。练习用固定坐标模拟这次修改：画布宽 320 像素，第一稿把文字中心放在横坐标 316，第二稿移到 160。接入自己的绘图程序时，可以从同一条任务记录里取回主题和修改意见，交给程序画下一稿。
+
+这时可以关掉终端，重新进入刚才的 `image-review-lab`，再执行一次 `py -3 gallery.py make 1`。还在等审稿的是第 2 稿，程序从数据库取回相同的原图，文件名仍然是 `0001-2.svg`。要新画另一张构图，用 `make 2`。如果凡是重新启动都把尝试号加一，停电再回来也会被记成一次返工。
+
+## 导出成品，留下不同的处理结果
+
+```powershell
+py -3 gallery.py judge 1 .\gallery\0001-2.svg pass "招牌完整可读"
+py -3 gallery.py make 2
+py -3 gallery.py judge 2 .\gallery\0002-1.svg uncertain "等待确认版式"
+py -3 gallery.py export
+Get-ChildItem .\gallery\accepted, .\gallery\review, .\gallery\rejected
+```
+
+| 打开哪个目录 | 本次练习应有的内容 |
+| --- | --- |
+| `accepted/` | `0001-2.svg` 和通过意见，交付用这张图 |
+| `review/` | `0002-1.svg` 和待确认的问题，交给下一位审阅者 |
+| `rejected/` | `0001-1.txt`，保留返工原因 |
+
+练习把原图字节留在 SQLite 里，重新运行 `export` 会按同一批记录写出文件。几幅小图这样处理很方便。实际工作台处理大图时，把文件放在暂存目录，另记任务号、尝试号和文件位置。通过或待复核时移动原图，退稿时留下原因并清掉那次的暂存图。
+
+## 从这个小样接到三个窗口
 
 <figure class="project-diagram">
 <figcaption>从一个构图到三个去处，分流依据是审图结论</figcaption>
@@ -22,16 +162,8 @@ description: "用本地模拟页串起提示词、候选图和审图结果，记
 </ol>
 </figure>
 
-“近期构图已经用过”这项检查也有边界。程序会统一构图文字的大小写、空格和标点，再与近期记录比较。换一种措辞描述同一个机位，仍然可能通过；这里检查的是文字重复，画面是否相似还得看图。
+原项目用 Node.js 和 Playwright 把提示词、生图、审图分成三个本地模拟页。提示词页会把近期构图说明的大小写、空格和标点统一，再找重复。把同一机位换个说法仍可能通过，所以审图时还要对照画面。测试里，审图意见「右手与杯柄粘连」随原提示词回到返工队列；关键部位被遮住、难以判断时，候选图留给人工复核。
 
-## 怎样知道审的是原图
+和这次练习一样，测试页故意使预览与下载结果不同：页面显示 SVG，下载给出 PNG，审图页逐字节检查收到的附件。固定主题演练经历过一次返工、一张待复核图和一次模拟限额暂停，最终记录五次生成提交、两张合格图。这些是模拟页的结果。
 
-能在浏览器里看到图片，不代表传给下一步的文件就对了。本地演练刻意把两者做得不一样：预览是一张带圆形的 SVG，下载按钮给出一份很小的 PNG。模拟审图页逐字节比对上传的文件，归档完成后，测试再读一遍成品。即使界面看起来走完了流程，只要错把预览图存下，这两个检查就能指出交接错误。
-
-审图意见同样需要能被程序读懂。三个合法结论是 `pass`、`retry`、`uncertain`。例如“右手与杯柄粘连，改为从底部托杯”既点出了位置，也给下一稿留了可以执行的改动。另一个测试故意只返回一句“关键部位被遮挡”，没有约定格式。程序把它分到待复核目录，把判断留给看图的人。
-
-## 中途暂停后从哪儿接着做
-
-本地进程用 `state.json` 保存当前阶段、任务号、已提交次数和已归档张数。写状态时先生成临时文件，写完再改名。假设构图已经选定，生成阶段却收到暂停通知，恢复时就可以继续用这份构图。如果某项请求已经发出，恢复后又认不出先前记录的请求编号，程序会停下来，交给操作者决定是否重发。
-
-固定主题的本地演练最终记录了五次生成提交、两张合格图；另有一次返工、一张待复核图，中间还模拟了一次限额暂停。把“提交了几次”和“收到了几张成品”分开，才看得出这一批究竟交付了什么。
+三个窗口之间多了一种本地画图不会遇到的情况：请求可能已经发出，应用却在收到回复前关了。工作台会先保存请求编号，恢复后按原编号找回回复。如果找不到，它会停下来让操作者检查那次提交。入手做自己的图像工具时，先试这两个动作：把一张预览当作原图送进去，然后在候选图生成与审图之间退出。前者能查出文件交接错误，后者能看出应用究竟按哪一稿继续工作。

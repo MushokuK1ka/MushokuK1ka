@@ -19,6 +19,8 @@
 !/article-figures.css
 !/project-diagrams.css
 !/project-models.js
+!/examples/
+!/examples/grade-lab.py
 !/feed.xml
 !/desk.webp
 !/favicon.png
