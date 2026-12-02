@@ -34,6 +34,43 @@ candidates = [2], target = 1
 
 当时把题目理解成拆数：7 可以直接取 7，也可以取 6 留 1，这条路走不通。取 3 留 4，则能继续拆成 2 和 2。沿这棵树写下去就是回溯。为了让 `3 + 2 + 2` 只出现一次，把候选数从大到小排，沿每条路径只用当前下标及其右边的数。第 39 题允许复用当前数，下一层从 `i` 开始。
 
+<figure class="algorithm-trace">
+<figcaption>把 7 拆成 3、2、2 的这条分支</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">候选数</span><div class="trace-cells"><span>7</span><span>6</span><strong>3</strong><span>2</span></div></div>
+    <div class="trace-band"><span class="trace-label">路径</span><div class="trace-cells"><strong>3</strong></div></div>
+    <div class="trace-band"><span class="trace-label">还差</span><div class="trace-cells"><strong>4</strong></div></div>
+  </div>
+  <p>候选数降序排列。单取 7 就是一组解；取 6 后余下的 1 无法组成。这里从取 3 的分支继续看。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">候选数</span><div class="trace-cells"><i>7</i><i>6</i><span>3</span><strong>2</strong></div></div>
+    <div class="trace-band"><span class="trace-label">路径</span><div class="trace-cells"><span>3</span><strong>2</strong></div></div>
+    <div class="trace-band"><span class="trace-label">还差</span><div class="trace-cells"><strong>2</strong></div></div>
+  </div>
+  <p>再取一个 3 会余 1，这条分支返回。改取 2 后，路径变成 [3, 2]，还差 2。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">候选数</span><div class="trace-cells"><i>7</i><i>6</i><i>3</i><strong>2</strong></div></div>
+    <div class="trace-band"><span class="trace-label">路径</span><div class="trace-cells"><span>3</span><span>2</span><strong>2</strong></div></div>
+    <div class="trace-band"><span class="trace-label">还差</span><div class="trace-cells"><strong>0</strong></div></div>
+  </div>
+  <p>下一层仍可从当前的 2 开始。再取一个 2，剩余变为 0，复制路径 [3, 2, 2] 加入答案。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">当前路径</span><div class="trace-cells"><span>3</span><strong>2</strong></div></div>
+    <div class="trace-band"><span class="trace-label">保存的组合</span><div class="trace-cells"><span>3</span><span>2</span><span>2</span></div></div>
+  </div>
+  <p>退回调用处，弹出最后加入的 2。当前路径回到 [3, 2]，已经保存的答案仍然是 [3, 2, 2]。</p>
+  </li>
+</ol>
+</figure>
+
 ```python
 def combinations(candidates, target):
     values = sorted(candidates, reverse=True)

@@ -46,6 +46,39 @@ words = [&quot;bar&quot;, &quot;foo&quot;, &quot;the&quot;]
 
 同一组里，右边每进一个词，窗口只会多出这一个词。如果它超额，左边就逐词移出，直到次数合适。这里把最初想的“每词一次”修正为“每词不超过所需次数”。当窗口又恰好装下全部单词时，每个词的次数自然都对了。
 
+<figure class="algorithm-trace">
+<figcaption>每次读三个字符，窗口在哪里断开？</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">词块</span><div class="trace-cells"><strong>bar</strong><span>foo</span><span>the</span><span>foo</span><span>bar</span><span>man</span></div></div>
+  </div>
+  <p>从下标 0 开始。读入 bar，窗口还缺一个 foo。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">词块</span><div class="trace-cells"><strong>bar</strong><strong>foo</strong><span>the</span><span>foo</span><span>bar</span><span>man</span></div></div>
+    <div class="trace-band"><span class="trace-label">已找到的起点</span><div class="trace-cells"><strong>0</strong></div></div>
+  </div>
+  <p>读入 foo 后，前两个词块各出现一次，记下起点 0。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">词块</span><div class="trace-cells"><i>bar</i><i>foo</i><strong>the</strong><span>foo</span><span>bar</span><span>man</span></div></div>
+    <div class="trace-band"><span class="trace-label">已找到的起点</span><div class="trace-cells"><span>0</span></div></div>
+  </div>
+  <p>第三个词块是 the。它不在词表里，清空计数，从它的右边重新开始。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">词块</span><div class="trace-cells"><i>bar</i><i>foo</i><i>the</i><strong>foo</strong><strong>bar</strong><span>man</span></div></div>
+    <div class="trace-band"><span class="trace-label">已找到的起点</span><div class="trace-cells"><span>0</span><strong>9</strong></div></div>
+  </div>
+  <p>接下来依次读到 foo、bar。两种词再度齐全，记下起点 9。末尾的 man 会再次清空窗口。</p>
+  </li>
+</ol>
+</figure>
+
 ```python
 from collections import Counter
 

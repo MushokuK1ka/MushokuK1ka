@@ -51,6 +51,31 @@ false</code></pre>
 
 下面的函数读完整张棋盘，碰到冲突就返回 `None`。第 36 题据此返回一个布尔值。
 
+<figure class="algorithm-trace">
+<figcaption>两个 8 为什么不能落在这两格？</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">左上宫</span><div class="trace-cells trace-grid"><strong>8</strong><span>3</span><span>·</span><span>6</span><span>·</span><span>·</span><span>·</span><span>9</span><span>8</span></div></div>
+  </div>
+  <p>截取题面第二组棋盘的左上宫。先读到第一行第一列的 8，把它记入第一行、第一列和左上宫的集合。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">左上宫</span><div class="trace-cells trace-grid"><span>8</span><strong>3</strong><span>·</span><strong>6</strong><span>·</span><span>·</span><span>·</span><strong>9</strong><span>8</span></div></div>
+    <div class="trace-band"><span class="trace-label">这个宫已登记</span><div class="trace-cells"><span>8</span><span>3</span><span>6</span><span>9</span></div></div>
+  </div>
+  <p>接着读到这个宫里的 3、6、9，它们都能登记。扫描整张棋盘时，其他宫的数字会登记到各自的宫中。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">左上宫的冲突</span><div class="trace-cells trace-grid"><strong>8</strong><span>3</span><span>·</span><span>6</span><span>·</span><span>·</span><span>·</span><span>9</span><strong>8</strong></div></div>
+  </div>
+  <p>读到第三行第三列的 8，它和第一个 8 不同行、不同列，但在同一个宫里。宫的集合已经含有 8，立即返回 false。</p>
+  </li>
+</ol>
+</figure>
+
 ```python
 def sudoku_state(board):
     rows = [set() for _ in range(9)]

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="一次团队文件交付的实现。用资料库分配读写权限，用一份中文文件名的压缩包走完整个上传、下载与内容核对过程。">
+  <title>用 Seafile 搭一个内网项目盘：从共享资料库到文件取回 | tsumugi.</title>
+  <link rel="stylesheet" href="/style.css?v=20261119-themes">
+  <link rel="stylesheet" href="/article-figures.css">
+  <link rel="stylesheet" href="/project-diagrams.css">
+  <link rel="alternate" type="application/rss+xml" title="tsumugi 博客" href="/feed.xml">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <script src="/script.js?v=20261119" defer></script>
+  <script src="/article-figures.js" defer></script>
+  <script src="/project-models.js" defer></script>
+</head>
+<body class="article-page" id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header"><div class="wrap header-inner">
+  <a class="wordmark" href="/" aria-label="tsumugi 首页">tsumugi<span>.</span></a>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="/">首页</a>
+    <a href="/posts.html" aria-current="page">文章</a>
+    <a href="/resources.html">资源</a>
+    <a href="/about.html">关于</a>
+  </nav>
+  <div class="header-actions">
+    <a class="search-link" href="/posts.html#search"><span class="search-icon" aria-hidden="true"></span><span>搜索</span></a>
+    <div data-theme-slot></div>
+  </div>
+</div></header>
+
+<div class="reading-progress" data-reading-progress aria-hidden="true"></div>
+<main id="main" class="wrap post-page">
+  <a class="back-link" href="/posts.html">← 全部文章</a>
+  <header class="article-heading">
+    <time class="post-date" datetime="2026-12-02">2026-12-02</time>
+    <h1 class="article-title">用 Seafile 搭一个内网项目盘：从共享资料库到文件取回</h1>
+  </header>
+  <div class="reading-grid">
+    <article class="reading-article">
+      <div class="article-content">
+<p>项目组交付一份素材时，常常要一起交图纸、预览图和说明。把整个目录打成 ZIP 容易传，但发到群里几轮之后，哪个包是最新版、谁可以替换文件，就只能靠聊天记录来判断。这次搭网盘先确定了两个需求：成员用浏览器就能上传和取回资料，文件的读写权限由项目组统一管理。</p>
+<h2>为什么选共享资料库</h2>
+<p>选型时考虑过多人在线编辑文档。回到实际交付过程，成员大多在自己的软件中完成工作，再把目录或压缩包交给同事。于是选用 Seafile 社区版，把一个项目的文件放进同一个<strong>资料库</strong>。每个人用自己的账号，组成员通过共享关系取得相应权限。交接时可以传一个库里的位置，下一版仍放在同一处。</p>
+<p>例如，成员要更新一张封面图，可以在已有资料库中替换文件。只要旧版本还在保留期内，就能从历史记录找回之前的内容。要让一位同事只取资料，则给他只读权限。访问内网、登录账号、写入某个资料库，是三个不同条件。</p>
+<h2>一次上传经过哪些组件</h2>
+<p>这次使用 Docker Compose 组织服务。浏览器先连接内网的 HTTPS 入口，反向代理 Caddy 把请求转给 Seafile。Seafile 识别用户和目标资料库，处理文件内容和目录版本；数据库保存账号、资料库管理和共享等记录，Redis 提供缓存。对使用者来说，日常入口只有浏览器里的一个地址。<a href="https://manual.seafile.com/13.0/setup/setup_ce_by_docker/">Seafile 社区版部署手册</a></p>
+<figure class="project-diagram">
+<figcaption>一次文件交接中，入口、权限和存储各管什么</figcaption>
+<ol>
+<li><strong>浏览器与 HTTPS 入口</strong>上传者选定资料库和文件。Caddy 接收加密连接，将请求送入服务。</li>
+<li><strong>账号与共享关系</strong>服务检查当前账号对目标库的权限。能打开网页的成员，未必有权替换库里的文件。</li>
+<li><strong>目录与文件内容</strong>保存文件块，同时记录目录和版本的关系。下载者按库里的文件名取回内容。</li>
+</ol>
+</figure>
+<h2>网页上的目录与服务器上的数据</h2>
+<p>假设资料库里有一个文件叫 <code>交付包/封面.png</code>。网页能列出这个名字，靠的是目录对象里保存的名字与文件对象之间的关系。文件对象再指向实际保存内容的数据块。一个版本记录指向当时的目录树，所以更新封面后，旧版目录仍可以指向原来的文件内容。<a href="https://manual.seafile.com/13.0/develop/data_model/">Seafile 的存储模型</a></p>
+<p>这个设计影响日常维护。成员应该从网页或客户端按文件名取资料；直接翻服务器上的数据目录，看到的是应用自己的存储结构。要恢复整套服务，还需要持久化文件、相应的数据库和配置。让一个同事取回旧封面，与从备份恢复整个资料库，是两种不同的操作。<a href="https://manual.seafile.com/13.0/administration/backup_recovery/">备份与恢复手册</a></p>
+<h2>用一个压缩包走完交付过程</h2>
+<p>部署完成后，从另一台内网电脑登录网页，上传了一份 <strong>32 MiB、带中文文件名的 ZIP</strong>。待文件出现在共享库后，再从该库下载到另一处。两份文件的 SHA-256 摘要相同，说明这次取回的字节与上传前一致。样例还覆盖了中文文件名在上传和下载两个环节的显示。</p>
+<p>读者自己复做时，可以准备一份普通测试包，分别保留上传前和下载后的文件。在 PowerShell 中运行下面两行，比较输出里的 <code>Hash</code>。示例中的两个目录用于区分文件来源。</p>
+<pre><code class="language-powershell">Get-FileHash -Algorithm SHA256 -LiteralPath '.\上传前\交付样例.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\下载后\交付样例.zip'
+</code></pre>
+<p>这次还分别从允许和未允许的网络发起了请求。内网成员能够登录和传文件，入口拒绝了网段外的请求。这样，项目成员拿到链接时，就能知道自己需要先接入哪一侧网络，再用个人账号进入共享库。</p>
+      </div>
+      <nav class="article-actions" aria-label="文章分享">
+        <button class="button button-outline" type="button" data-copy-link hidden>复制链接</button>
+        <a class="button button-outline" data-share-email href="mailto:?subject=%E7%94%A8%20Seafile%20%E6%90%AD%E4%B8%80%E4%B8%AA%E5%86%85%E7%BD%91%E9%A1%B9%E7%9B%AE%E7%9B%98%EF%BC%9A%E4%BB%8E%E5%85%B1%E4%BA%AB%E8%B5%84%E6%96%99%E5%BA%93%E5%88%B0%E6%96%87%E4%BB%B6%E5%8F%96%E5%9B%9E&amp;body=https%3A%2F%2Ftsumugi.cc.cd%2Fposts%2Fseafile-project-library.html">邮件分享</a>
+        <a class="button button-link top-link" href="#top">返回顶部 ↑</a>
+      </nav>
+      <p class="sr-only" data-copy-status role="status"></p>
+    </article>
+    <aside class="reading-sidebar" data-article-toc hidden>
+      <nav aria-label="本文目录"><p>本文目录</p><ol></ol></nav>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer"><div class="wrap footer-inner">
+  <span>© 2026 tsumugi</span>
+  <nav aria-label="页脚"><a href="/feed.xml">RSS</a><a href="https://github.com/MushokuK1ka/MushokuK1ka">GitHub ↗</a></nav>
+</div></footer>
+</body>
+</html>

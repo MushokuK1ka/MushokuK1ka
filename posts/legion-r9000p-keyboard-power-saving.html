@@ -6,6 +6,7 @@
   <meta name="description" content="tsumugi 的博客文章。">
   <title>拯救者 R9000P 内置键盘间歇性失灵：可能只是被 Windows“省电断电”了 | tsumugi.</title>
   <link rel="stylesheet" href="/style.css?v=20261119-themes">
+  <link rel="stylesheet" href="/project-diagrams.css">
   <link rel="alternate" type="application/rss+xml" title="tsumugi 博客" href="/feed.xml">
   <link rel="icon" href="/favicon.png" type="image/png">
   <script src="/script.js?v=20261119" defer></script>
@@ -44,15 +45,15 @@
         <h2>判断思路</h2>
         <p>“重启恢复、空闲后复发、持续输入可以避免”这一组特征很像设备进入节能状态后没有被正确唤醒，因此应优先排查 Windows 对 HID / USB 设备的电源管理，而不是直接拆机或更换键盘。</p>
 
-        <pre><code>键盘正常
-↓
-一段时间没有输入
-↓
-设备进入节能/挂起状态
-↓
-再次按键时没有正确恢复
-↓
-内置键盘失效</code></pre>
+        <figure class="project-diagram">
+          <figcaption>把观察到的现象与可能的原因分开</figcaption>
+          <ol>
+            <li><strong>空闲之前</strong>内置键盘刚开机时可以输入。</li>
+            <li><strong>空闲之后</strong>部分内置按键失效，外接键盘仍可输入。两者都连着同一台电脑。</li>
+            <li><strong>一个可能的解释</strong>如果内置输入设备在空闲时进入低功耗状态，恢复输入时的唤醒异常可以解释这个现象。</li>
+            <li><strong>怎样区分</strong>记录调整前后相近的空闲时长与复发情况，再比较结果。重启同时改变了许多状态，单凭重启恢复很难定位原因。</li>
+          </ol>
+        </figure>
 
         <h2>处理方法</h2>
         <ol>
@@ -66,7 +67,7 @@
             </li>
             <li>
                 <strong>重启后观察。</strong>
-                修改完成后重启 Windows，正常使用并刻意让内置键盘空闲一段时间，再测试是否仍会失效。如果问题不再出现，基本可以确认与设备电源管理有关。
+                修改完成后重启 Windows，让内置键盘空闲与此前相近的时间，再试着输入。多次重复后都能恢复输入，会增加设备电源管理这一解释的可信度。
             </li>
         </ol>
 

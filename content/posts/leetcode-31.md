@@ -37,6 +37,36 @@ nums = [1, 1, 5]
 
 从右边找到第一个 `a[i] < a[i+1]` 时，右侧已经按非递增顺序排列。从末尾遇到的第一个比 `a[i]` 大的数就是要换的数。换后后缀仍然非递增，所以原地翻转即可。若一路找不到这个位置，整个数组已经是最后一个排列，直接翻转回第一个。
 
+<figure class="algorithm-trace">
+<figcaption>交换哪两个数，排列才只大一点？</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">当前排列</span><div class="trace-cells"><span>2</span><strong>1</strong><span>5</span><span>4</span><span>3</span></div></div>
+  </div>
+  <p>从右向左看，5、4、3 已经降序排列。再向左遇到 1，它可以和右侧更大的值交换。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">待交换</span><div class="trace-cells"><span>2</span><strong>1</strong><span>5</span><span>4</span><strong>3</strong></div></div>
+  </div>
+  <p>从末尾找第一个大于 1 的数，找到 3。把 1 换成 3，比换成 4 或 5 增加得少。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">交换后</span><div class="trace-cells"><span>2</span><span>3</span><strong>5</strong><strong>4</strong><strong>1</strong></div></div>
+  </div>
+  <p>交换后得到 2、3、5、4、1。前两位已经确定，后缀 5、4、1 仍是降序。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">下一个排列</span><div class="trace-cells"><span>2</span><span>3</span><strong>1</strong><strong>4</strong><strong>5</strong></div></div>
+  </div>
+  <p>把后缀翻转为 1、4、5。保持前缀 2、3 时，这就是最小的后缀。</p>
+  </li>
+</ol>
+</figure>
+
 ```python
 def next_permutation(a):
     i = len(a) - 2

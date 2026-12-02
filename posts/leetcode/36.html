@@ -6,9 +6,13 @@
   <meta name="description" content="扫描数独棋盘，记录每一行、每一列和每个宫中已经出现的数字。">
   <title>leetcode36:有效的数独 | tsumugi.</title>
   <link rel="stylesheet" href="/style.css?v=20261119-themes">
+  <link rel="stylesheet" href="/article-figures.css">
+  <link rel="stylesheet" href="/project-diagrams.css">
   <link rel="alternate" type="application/rss+xml" title="tsumugi 博客" href="/feed.xml">
   <link rel="icon" href="/favicon.png" type="image/png">
   <script src="/script.js?v=20261119" defer></script>
+  <script src="/article-figures.js" defer></script>
+  <script src="/project-models.js" defer></script>
 </head>
 <body class="article-page" id="top">
 <a class="skip-link" href="#main">跳到正文</a>
@@ -79,6 +83,30 @@ false</code></pre>
 <h2>解题思路</h2>
 <p>做有效数独时，首先想到逐行、逐列、逐宫检查。固定的 9 × 9 棋盘上，这个办法完全够用。也可以只扫描一次：遇到数字就记到它所属的行、列、宫里。三处只要有一处已经见过它，就产生了冲突。空格直接跳过。通过检查只能说明已填数字相容，棋盘是否有解还得继续推。</p>
 <p>下面的函数读完整张棋盘，碰到冲突就返回 <code>None</code>。第 36 题据此返回一个布尔值。</p>
+<figure class="algorithm-trace">
+<figcaption>两个 8 为什么不能落在这两格？</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">左上宫</span><div class="trace-cells trace-grid"><strong>8</strong><span>3</span><span>·</span><span>6</span><span>·</span><span>·</span><span>·</span><span>9</span><span>8</span></div></div>
+  </div>
+  <p>截取题面第二组棋盘的左上宫。先读到第一行第一列的 8，把它记入第一行、第一列和左上宫的集合。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">左上宫</span><div class="trace-cells trace-grid"><span>8</span><strong>3</strong><span>·</span><strong>6</strong><span>·</span><span>·</span><span>·</span><strong>9</strong><span>8</span></div></div>
+    <div class="trace-band"><span class="trace-label">这个宫已登记</span><div class="trace-cells"><span>8</span><span>3</span><span>6</span><span>9</span></div></div>
+  </div>
+  <p>接着读到这个宫里的 3、6、9，它们都能登记。扫描整张棋盘时，其他宫的数字会登记到各自的宫中。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">左上宫的冲突</span><div class="trace-cells trace-grid"><strong>8</strong><span>3</span><span>·</span><span>6</span><span>·</span><span>·</span><span>·</span><span>9</span><strong>8</strong></div></div>
+  </div>
+  <p>读到第三行第三列的 8，它和第一个 8 不同行、不同列，但在同一个宫里。宫的集合已经含有 8，立即返回 false。</p>
+  </li>
+</ol>
+</figure>
 <pre><code class="language-python">def sudoku_state(board):
     rows = [set() for _ in range(9)]
     cols = [set() for _ in range(9)]

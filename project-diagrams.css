@@ -1,0 +1,194 @@
+.article-content .project-diagram {
+  container-type: inline-size;
+  margin: 1.6em 0;
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  padding: clamp(.9rem, 2.5vw, 1.4rem);
+  color: var(--ink);
+  background: var(--panel);
+}
+
+.project-diagram > figcaption {
+  margin: 0 0 1rem;
+  padding-inline-start: .7rem;
+  border-inline-start: .22rem solid var(--accent);
+  font-size: 1.03em;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.article-content .project-diagram > ol {
+  display: grid;
+  gap: .7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-content .project-diagram > ol > li {
+  position: relative;
+  margin: 0;
+  min-inline-size: 0;
+  padding: .75rem .85rem .85rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: var(--surface);
+  font-size: .94em;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* A pin marks each part without implying a direction of travel. */
+.project-diagram > ol > li::before {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  inset-inline-start: .56rem;
+  inline-size: .45rem;
+  block-size: .45rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+.project-diagram > ol > li > strong:first-child {
+  display: block;
+  margin-block-end: .28rem;
+  color: var(--accent);
+  font-size: 1.04em;
+  line-height: 1.5;
+}
+
+.door-pivot-demo { --pivot-angle: 45deg; }
+.pivot-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+.pivot-panel {
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: var(--surface);
+  padding: .45rem .25rem;
+  text-align: center;
+}
+.pivot-stage {
+  position: relative;
+  width: 100%;
+  max-width: 13rem;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  color: var(--accent);
+}
+.pivot-shell, .pivot-leaf, .pivot-pin { position: absolute; }
+.pivot-shell {
+  left: 20%;
+  top: 4%;
+  width: 60%;
+  height: 30%;
+  border: 2px solid var(--muted);
+  border-bottom: 1px dashed var(--muted);
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px);
+}
+.pivot-leaf {
+  left: 20%;
+  top: calc(34% - 2px);
+  width: 60%;
+  height: 4px;
+  background: currentColor;
+  transform-origin: left center;
+  transform: rotate(var(--pivot-angle));
+}
+.pivot-panel-middle .pivot-leaf { transform-origin: center; }
+.pivot-leaf::before, .pivot-pin {
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+.pivot-leaf::before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+.pivot-pin {
+  top: 34%;
+  left: 20%;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.pivot-control {
+  display: flex;
+  gap: .85rem;
+  align-items: center;
+  padding-inline: .15rem;
+  margin-bottom: .4rem;
+  font-weight: 600;
+}
+.pivot-control input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  accent-color: var(--accent);
+}
+.article-content .pivot-legend, .article-content .pivot-reading {
+  margin: .6rem 0 0;
+  line-height: 1.65;
+}
+.pivot-legend { color: var(--muted); font-size: .9em; }
+
+.article-content .markup-example { margin: 1.5em 0; }
+.markup-example > figcaption { font-weight: 700; }
+.markup-example summary { cursor: pointer; color: var(--accent); }
+.article-content .markup-example-card {
+  margin-top: .8rem;
+  padding: 1rem;
+  border-inline-start: .3rem solid var(--accent);
+  background: var(--panel);
+}
+.article-content .markup-example-card h3 { margin: 0; }
+.article-content .markup-example-card p { margin: .25rem 0 0; }
+
+@container (min-width: 33rem) {
+  .project-diagram > ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* A declared fork places its common parent above both branches. */
+  .project-diagram[data-layout="fork"] > ol > li:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media print {
+  .door-pivot-demo {
+    --ink: black;
+    --muted: #444;
+    --accent: #111;
+    --surface: white;
+    --line: #aaa;
+    break-inside: avoid;
+  }
+  .pivot-control { display: none; }
+  .pivot-stage { print-color-adjust: exact; }
+  .article-content .project-diagram,
+  .article-content .project-diagram > ol > li {
+    background: white;
+    color: black;
+    border-color: #888;
+  }
+
+  .project-diagram > figcaption {
+    border-color: black;
+    break-after: avoid;
+  }
+
+  .article-content .project-diagram > ol > li {
+    break-inside: avoid;
+  }
+
+  .project-diagram > ol > li > strong:first-child { color: black; }
+  .project-diagram > ol > li::before { border-color: black; }
+}

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="以顺序表实验为例，演示如何准备作业压缩包、锁定评分标准、整理匿名报告，并在本机生成 Excel 成绩表。">
+  <title>学习通实验批改工作流的开发：从作业附件到评分表 | tsumugi.</title>
+  <link rel="stylesheet" href="/style.css?v=20261119-themes">
+  <link rel="stylesheet" href="/article-figures.css">
+  <link rel="stylesheet" href="/project-diagrams.css">
+  <link rel="alternate" type="application/rss+xml" title="tsumugi 博客" href="/feed.xml">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <script src="/script.js?v=20261119" defer></script>
+  <script src="/article-figures.js" defer></script>
+  <script src="/project-models.js" defer></script>
+</head>
+<body class="article-page" id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header"><div class="wrap header-inner">
+  <a class="wordmark" href="/" aria-label="tsumugi 首页">tsumugi<span>.</span></a>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="/">首页</a>
+    <a href="/posts.html" aria-current="page">文章</a>
+    <a href="/resources.html">资源</a>
+    <a href="/about.html">关于</a>
+  </nav>
+  <div class="header-actions">
+    <a class="search-link" href="/posts.html#search"><span class="search-icon" aria-hidden="true"></span><span>搜索</span></a>
+    <div data-theme-slot></div>
+  </div>
+</div></header>
+
+<div class="reading-progress" data-reading-progress aria-hidden="true"></div>
+<main id="main" class="wrap post-page">
+  <a class="back-link" href="/posts.html">← 全部文章</a>
+  <header class="article-heading">
+    <time class="post-date" datetime="2026-11-19">2026-11-19</time>
+    <h1 class="article-title">学习通实验批改工作流的开发：从作业附件到评分表</h1>
+  </header>
+  <div class="reading-grid">
+    <article class="reading-article">
+      <div class="article-content">
+<p>「学习通实验批改工作流」把实验附件整理、报告评阅和成绩汇总放进了一个 Codex 插件。下面用两份虚构的顺序表实验报告演示完整操作。Python 脚本整理文件、检查分数和生成 Excel，助教按报告内容评分，教师确认评分标准并复核疑难项。</p>
+<figure style="margin: 1.5em 0;">
+  <img src="/images/chaoxing-lab-grading/workflow.png?v=walkthrough" width="960" height="568" loading="lazy" decoding="async" alt="学习通实验批改流程依次为确认评分标准、整理和脱敏附件、按报告评分、核对结果并生成 Excel。">
+  <figcaption>教师确认标准后，助教评阅匿名报告，本地脚本检查分数并生成 Excel。 <a href="/images/chaoxing-lab-grading/workflow.png?v=walkthrough" aria-label="查看学习通实验批改流程大图">查看大图</a></figcaption>
+</figure>
+<h2>1. 准备实验要求和附件包</h2>
+<p>新建一个本地工作目录，将实验要求保存为 UTF-8 编码的 <code>requirements.md</code>。本例使用下面这份简化要求。</p>
+<pre><code class="language-text">实验名称：顺序表插入
+实现按位置插入元素，并在位置越界时返回错误。
+在报告中记录正常插入、表尾插入和非法位置三种输入及运行结果。
+报告从「五、实验过程」开始记录代码和测试。
+</code></pre>
+<p>如果已有学习通导出的附件包，放入工作目录即可。需要导出时，在作业批阅页打开「更多 → 导出作业附件」，核对课程、班级和作业，选择提交附件，命名字段按「学号、姓名」排列。确认打包后，到下载中心等待本次作业的压缩包生成，再下载对应的 ZIP。等待中断时继续查看已提交的任务，可以避免重复打包。</p>
+<p>练习时也可以制作一个 <code>submissions.zip</code>，放入两份虚构的 <code>.docx</code>。文件名采用「数字学号-姓名.docx」。以下姓名为化名，学号仅展示末两位。</p>
+<table>
+<thead>
+<tr>
+<th>附件名</th>
+<th>报告内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>******01-学生甲.docx</code></td>
+<td>有「五、实验过程」。实现中检查位置上下界并移动元素，测试小节记录了正常插入和表尾插入</td>
+</tr>
+<tr>
+<td><code>******02-学生乙.docx</code></td>
+<td>使用了其他章节标题，脚本按默认标题找不到实验过程</td>
+</tr>
+</tbody>
+</table>
+<p>自行制作练习包时，用同一个虚构数字前缀替换两处星号，末两位分别保留 01 和 02。脚本按学号排序后分配匿名编号，这样练习中的甲、乙就依次对应 <code>R0001</code>、<code>R0002</code>。学生甲的报告可以记录两组测试。在 <code>[10, 30]</code> 的第 2 个位置插入 20，结果为 <code>[10, 20, 30]</code>。在同一个初始表的第 3 个位置插入 40，结果为 <code>[10, 30, 40]</code>。学生乙的报告可用「实验步骤」作为标题。实际批改时，把原始附件留在本机。</p>
+<h2>2. 创建一个批改批次</h2>
+<p>安装插件后，在插件根目录的 <code>skills/chaoxing-lab-grading/scripts/</code> 下可以找到 <code>lab_workflow.py</code> 和依赖清单。下面以 Windows PowerShell 为例，将「插件安装目录」替换为本机位置。每个班级、每次实验使用一个新的批次目录。</p>
+<pre><code class="language-powershell">$runner = 'C:\插件安装目录\skills\chaoxing-lab-grading\scripts\lab_workflow.py'
+$run = Join-Path (Get-Location) 'demo-run'
+python -m venv .venv
+$python = '.\.venv\Scripts\python.exe'
+&amp; $python -m pip install -r (Join-Path (Split-Path $runner) 'requirements.txt')
+&amp; $python $runner init --run $run --requirements .\requirements.md
+</code></pre>
+<p>初始化会创建 <code>demo-run/agent/</code> 和 <code>demo-run/private/</code>。前者保存批改说明、实验要求和评分标准样例。后者用于保留身份对应表、待处理的截图和最终成绩表。</p>
+<figure class="project-diagram" data-layout="fork">
+<figcaption>同一份附件分成两套材料，匿名编号把它们连起来</figcaption>
+<ol>
+<li><strong>原始附件</strong>本机脚本读入 ZIP，同一位学生的两份报告归到同一个匿名编号。</li>
+<li><strong>评阅侧 · agent</strong>助教按 R0001 阅读已遮盖的报告，并依据本批次确认的标准写下扣分项。</li>
+<li><strong>教师侧 · private</strong>教师保留身份映射，检查待处理的截图。出表时，本机脚本按编号找回对应学号。</li>
+</ol>
+</figure>
+<h2>3. 确认并锁定评分标准</h2>
+<p>按 <code>agent/rubric.example.json</code> 的结构起草评分标准，保存为 <code>agent/rubric.draft.json</code>。本例把插入实现计为 60 分，测试记录计为 40 分。正式批改时，评分项和扣分尺度由教师按当次要求确定。</p>
+<pre><code class="language-json">{
+  &quot;title&quot;: &quot;顺序表插入（演练）&quot;,
+  &quot;full_score&quot;: 100,
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;A&quot;,
+      &quot;title&quot;: &quot;插入实现&quot;,
+      &quot;max_score&quot;: 60,
+      &quot;full_credit&quot;: &quot;位置合法时正确插入，位置越界时返回错误&quot;,
+      &quot;deduction_rules&quot;: &quot;合法插入错误扣 40 分，缺少位置检查扣 20 分&quot;
+    },
+    {
+      &quot;id&quot;: &quot;B&quot;,
+      &quot;title&quot;: &quot;测试记录&quot;,
+      &quot;max_score&quot;: 40,
+      &quot;full_credit&quot;: &quot;记录三种指定输入及各自运行结果&quot;,
+      &quot;deduction_rules&quot;: &quot;每缺少一种指定用例的输入或结果，扣 5 分&quot;
+    }
+  ]
+}
+</code></pre>
+<p>教师确认后执行下面的命令，按提示输入 <code>LOCK</code>。脚本检查各项分值之和，并保存锁定的 <code>agent/rubric.json</code> 和文件的 SHA-256 摘要。标准需要改动时，另建批次并重新批改。</p>
+<pre><code class="language-powershell">&amp; $python $runner lock-rubric --run $run
+</code></pre>
+<h2>4. 提取报告并遮盖身份信息</h2>
+<pre><code class="language-powershell">&amp; $python $runner prepare --run $run --zip .\submissions.zip
+</code></pre>
+<p>脚本按学号归档，为每个学生分配 <code>R0001</code> 这样的匿名编号。同一学生有多份附件时，它们共用一个编号。脚本主要处理 DOCX，默认从「五、实验过程」提取到文末。若当次实验统一采用其他标题，可在预处理前用 <code>--heading '其他标题'</code> 指定起点。</p>
+<p>准备好材料后，按下面的顺序检查一遍。</p>
+<ol>
+<li>打开 <code>agent/batch.json</code> 查看每个编号对应的报告文件和提取问题，再到 <code>agent/reports/</code> 检查正文是否完整。本例中，<code>R0001</code> 有 <code>reports/R0001-01.txt</code>，<code>R0002</code> 需要对照原件。</li>
+<li>文本中的姓名和学号遮盖后再交给助教。截图先放在 <code>private/image-review/</code>，人工检查姓名、学号和其他能辨认身份的信息，遮盖后将需要评阅的截图复制到 <code>agent/images/</code>。</li>
+<li><code>private/student-map.json</code> 用于将匿名编号对应回学号，留在本机。助教使用 <code>agent/TASK.md</code>、锁定的标准、批次记录和审核过的报告与截图。</li>
+</ol>
+<h2>5. 按匿名编号填写评分结果</h2>
+<p>评阅 <code>R0001</code> 的报告时，可以看到正常插入和表尾插入的记录，测试小节缺少非法位置用例。按 B 项扣 5 分，最终得 95 分。<code>R0002</code> 的报告没有按默认标题提取出正文，交由教师复核，分数留空。</p>
+<p>助教把结果写到 <code>agent/grades.json</code>。每位学生只占一条记录，扣分时注明评分项、分值、原因和报告位置。将下面的 <code>batch_id</code> 和 <code>rubric_sha256</code> 占位符换成当次 <code>agent/batch.json</code> 中的值。实际编号和摘要只在本地使用。</p>
+<pre><code class="language-json">{
+  &quot;batch_id&quot;: &quot;【填写本地批次编号】&quot;,
+  &quot;rubric_sha256&quot;: &quot;【填写本地评分标准摘要】&quot;,
+  &quot;results&quot;: [
+    {
+      &quot;report_id&quot;: &quot;R0001&quot;,
+      &quot;status&quot;: &quot;graded&quot;,
+      &quot;score&quot;: 95,
+      &quot;deductions&quot;: [
+        {
+          &quot;item&quot;: &quot;B&quot;,
+          &quot;points&quot;: 5,
+          &quot;reason&quot;: &quot;缺少非法位置用例&quot;,
+          &quot;evidence&quot;: &quot;R0001-01.txt 的测试小节记录了正常插入和表尾插入&quot;
+        }
+      ],
+      &quot;comment&quot;: &quot;补充位置越界时的输入和运行结果。&quot;
+    },
+    {
+      &quot;report_id&quot;: &quot;R0002&quot;,
+      &quot;status&quot;: &quot;review&quot;,
+      &quot;score&quot;: null,
+      &quot;deductions&quot;: [],
+      &quot;comment&quot;: &quot;未提取到指定章节，请核对原件。&quot;
+    }
+  ]
+}
+</code></pre>
+<h2>6. 生成并复核 Excel</h2>
+<pre><code class="language-powershell">&amp; $python $runner report --run $run
+</code></pre>
+<p>脚本会核对批次编号和评分标准摘要，检查扣分项、单项分值以及「满分减去扣分」是否等于最终分数，再用本地对应表将匿名编号换回学号。结果写入 <code>demo-run/private/评分结果.xlsx</code>。教师检查行数、扣分说明和待复核项，再决定如何录入成绩。</p>
+<p>下表是演练结果的摘录。学号已遮盖，扣分点做了简写。</p>
+<table>
+<thead>
+<tr>
+<th>学号</th>
+<th style="text-align:right">分数</th>
+<th>扣分点</th>
+<th>评语</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>******01</code></td>
+<td style="text-align:right">95</td>
+<td>B 项扣 5 分，缺少非法位置用例</td>
+<td>补充位置越界时的输入和运行结果。</td>
+</tr>
+<tr>
+<td><code>******02</code></td>
+<td style="text-align:right"></td>
+<td></td>
+<td>待复核：未提取到指定章节，请核对原件。</td>
+</tr>
+</tbody>
+</table>
+<h2>已有压缩包的处理结果</h2>
+<p>开发时使用已有的压缩包试跑，其中同一人的两份 Word 报告归到了同一个匿名编号下。Excel 导出和扣分合计使用模拟成绩检查。</p>
+<p>已有 ZIP 可以直接用于本地整理、批改和出表。联网导出和下载通过了模拟测试，自动下载还需要用一条实际成功的任务记录来核对下载中心的字段。</p>
+      </div>
+      <nav class="article-actions" aria-label="文章分享">
+        <button class="button button-outline" type="button" data-copy-link hidden>复制链接</button>
+        <a class="button button-outline" data-share-email href="mailto:?subject=%E5%AD%A6%E4%B9%A0%E9%80%9A%E5%AE%9E%E9%AA%8C%E6%89%B9%E6%94%B9%E5%B7%A5%E4%BD%9C%E6%B5%81%E7%9A%84%E5%BC%80%E5%8F%91%EF%BC%9A%E4%BB%8E%E4%BD%9C%E4%B8%9A%E9%99%84%E4%BB%B6%E5%88%B0%E8%AF%84%E5%88%86%E8%A1%A8&amp;body=https%3A%2F%2Ftsumugi.cc.cd%2Fposts%2Fchaoxing-lab-grading-workflow.html">邮件分享</a>
+        <a class="button button-link top-link" href="#top">返回顶部 ↑</a>
+      </nav>
+      <p class="sr-only" data-copy-status role="status"></p>
+    </article>
+    <aside class="reading-sidebar" data-article-toc hidden>
+      <nav aria-label="本文目录"><p>本文目录</p><ol></ol></nav>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer"><div class="wrap footer-inner">
+  <span>© 2026 tsumugi</span>
+  <nav aria-label="页脚"><a href="/feed.xml">RSS</a><a href="https://github.com/MushokuK1ka/MushokuK1ka">GitHub ↗</a></nav>
+</div></footer>
+</body>
+</html>

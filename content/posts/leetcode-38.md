@@ -29,6 +29,33 @@ n = 1
 
 这题的想法可以直接写成函数：给定上一项，把连续相同字符的长度和字符依次写入列表，再拼成下一项。`1211` 可以分为 `1 | 2 | 11`，读成“一个 1、一个 2、两个 1”，就得到 `111221`。相隔的两个 1 属于不同段，不能把整串交给词频表。
 
+<figure class="algorithm-trace">
+<figcaption>从 1211 读出下一项</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">上一项</span><div class="trace-cells"><strong>1</strong><span>2</span><span>1</span><span>1</span></div></div>
+    <div class="trace-band"><span class="trace-label">已写出的片段</span><div class="trace-cells"><strong>11</strong></div></div>
+  </div>
+  <p>开头的一段只有一个 1，先写段长 1，再写字符 1，得到 11。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">上一项</span><div class="trace-cells"><i>1</i><strong>2</strong><span>1</span><span>1</span></div></div>
+    <div class="trace-band"><span class="trace-label">已写出的片段</span><div class="trace-cells"><span>11</span><strong>12</strong></div></div>
+  </div>
+  <p>下一段只有一个 2，写成 12，接在 11 后面。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">上一项</span><div class="trace-cells"><i>1</i><i>2</i><strong>1</strong><strong>1</strong></div></div>
+    <div class="trace-band"><span class="trace-label">已写出的片段</span><div class="trace-cells"><span>11</span><span>12</span><strong>21</strong></div></div>
+  </div>
+  <p>末尾两个 1 相邻，要合在一段读，写成 21。把三个片段首尾相接，下一项是 111221。</p>
+  </li>
+</ol>
+</figure>
+
 ```python
 def count_and_say(n):
     term = '1'

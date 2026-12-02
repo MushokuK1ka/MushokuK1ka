@@ -42,6 +42,42 @@ board = [
 
 做解数独时，最初想每填一个数字就重新检查整张棋盘，再用回溯退回填错的位置。可刚才已检查过的八行并没有变化。于是把三组记录留在递归外面：填一个数时各加一次，试出死路时各删一次。函数 `sudoku_state` 先扫描棋盘，记下已有数字和空格的位置。
 
+<figure class="algorithm-trace">
+<figcaption>沿第一行试填，第一次回退发生在哪里？</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">第一行</span><div class="trace-cells trace-sudoku-row"><span>5</span><span>3</span><strong>1</strong><span>·</span><span>7</span><span>·</span><span>·</span><span>·</span><span>·</span></div></div>
+  </div>
+  <p>第一行第三列可以填 1、2 或 4。代码按数字从小到大尝试，因此先填 1。下图只显示第一行，候选值同时受整张棋盘的行、列和宫约束。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">第一行</span><div class="trace-cells trace-sudoku-row"><span>5</span><span>3</span><span>1</span><strong>2</strong><span>7</span><strong>4</strong><strong>8</strong><strong>9</strong><span>·</span></div></div>
+  </div>
+  <p>继续取最小可用数字。第四列填 2，第六列填 4，第七列填 8，随后第八列只剩 9。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">第一行</span><div class="trace-cells trace-sudoku-row"><span>5</span><span>3</span><span>1</span><span>2</span><span>7</span><span>4</span><span>8</span><span>9</span><strong>·</strong></div></div>
+  </div>
+  <p>走到第九列。第一行只缺 6，第九列的第六行已经有 6，这条分支走不通。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">第一行</span><div class="trace-cells trace-sudoku-row"><span>5</span><span>3</span><span>1</span><span>2</span><span>7</span><span>4</span><strong>·</strong><strong>·</strong><span>·</span></div></div>
+  </div>
+  <p>回到第八列，撤下 9 后已无别的候选；再回到第七列，撤下 8，并从行、列和宫的占用记录里删去这两个试填值。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">第一行</span><div class="trace-cells trace-sudoku-row"><span>5</span><span>3</span><span>1</span><span>2</span><span>7</span><span>4</span><strong>9</strong><span>·</span><span>·</span></div></div>
+  </div>
+  <p>第七列还有候选 9。改填 9 后，从第八列继续搜索。撤销和改选只发生在这段试填路径上。</p>
+  </li>
+</ol>
+</figure>
+
 ```python
 def sudoku_state(board):
     rows = [set() for _ in range(9)]

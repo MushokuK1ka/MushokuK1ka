@@ -34,6 +34,37 @@ nums = [], target = 0
 
 在 `[5, 7, 7, 8, 8, 10]` 里命中一个 8 以后，向两侧逐个找当然可行，但如果整条数组都是 8，代价就到了 O(n)。我想保留二分，并把停止条件说得更具体：找左端时，命中的元素左邻已经不同，或者它本身就是数组第一个元素，便可以立即返回。找右端时检查右邻。
 
+<figure class="algorithm-trace">
+<figcaption>找到一个 8 之后，还要看哪一边？</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">下标 0–5</span><div class="trace-cells"><span>5</span><span>7</span><strong>7</strong><span>8</span><span>8</span><span>10</span></div></div>
+  </div>
+  <p>找左边界。第一次的中点是下标 2，值为 7，小于 8，接下来只查下标 3 到 5。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">查左边界</span><div class="trace-cells"><i>5</i><i>7</i><i>7</i><span>8</span><strong>8</strong><span>10</span></div></div>
+  </div>
+  <p>新的中点是下标 4 的 8，它的左邻也是 8。继续向左找。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">查左边界</span><div class="trace-cells"><i>5</i><i>7</i><i>7</i><strong>8</strong><i>8</i><i>10</i></div></div>
+  </div>
+  <p>在下标 3 再次命中 8。它的左邻是 7，因此左边界为 3。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">查右边界</span><div class="trace-cells"><i>5</i><i>7</i><i>7</i><span>8</span><strong>8</strong><span>10</span></div></div>
+    <div class="trace-band"><span class="trace-label">首尾下标</span><div class="trace-cells"><span>3</span><strong>4</strong></div></div>
+  </div>
+  <p>重新查右边界。同样先跳过 7，再命中下标 4。它的右邻是 10，可以返回 4，最终得到区间 [3, 4]。</p>
+  </li>
+</ol>
+</figure>
+
 ```python
 def search_range(a, target):
     def edge(left_edge):

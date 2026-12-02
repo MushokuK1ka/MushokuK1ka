@@ -6,6 +6,7 @@
   <meta name="description" content="tsumugi 的博客文章。">
   <title>学习HTML和CSS | tsumugi.</title>
   <link rel="stylesheet" href="/style.css?v=20261119-themes">
+  <link rel="stylesheet" href="/project-diagrams.css">
   <link rel="alternate" type="application/rss+xml" title="tsumugi 博客" href="/feed.xml">
   <link rel="icon" href="/favicon.png" type="image/png">
   <script src="/script.js?v=20261119" defer></script>
@@ -54,6 +55,23 @@
             <li>内部样式表</li>
             <li>外部样式表（推荐）</li>
         </ul>
+        <figure class="markup-example">
+          <figcaption>同一份文章预告，套用 CSS 后会怎样？</figcaption>
+          <pre><code>&lt;article&gt;
+  &lt;h3&gt;窗边的书架&lt;/h3&gt;
+  &lt;p&gt;周末读书笔记&lt;/p&gt;
+&lt;/article&gt;</code></pre>
+          <p>浏览器从标签中就能识别出标题和段落。展开下面的示例，看看添加边线、留白和背景后的预告卡。</p>
+          <details><summary>查看预告卡</summary>
+            <article class="markup-example-card"><h3>窗边的书架</h3><p>周末读书笔记</p></article>
+            <pre><code>article {
+  padding: 1rem;
+  border-inline-start: .3rem solid var(--accent);
+  background: var(--panel);
+}</code></pre>
+            <p><code>--accent</code> 和 <code>--panel</code> 是本站主题提供的强调色与背景色。切换右上角的主题，卡片也会变色。</p>
+          </details>
+        </figure>
       </div>
       <nav class="article-actions" aria-label="文章分享">
         <button class="button button-outline" type="button" data-copy-link hidden>复制链接</button>

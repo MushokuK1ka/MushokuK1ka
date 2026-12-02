@@ -36,6 +36,40 @@ s = &quot;&quot;
 
 栈里保存尚未配对的左括号下标，底部放最近一次失配的右括号下标，初始为 −1。匹配成功后，新的栈顶正好是当前合法后缀之前的位置。上例读到最后一个右括号时，弹出 3，露出 2，长度就是 4 − 2。
 
+<figure class="algorithm-trace">
+<figcaption>末尾的右括号能接上多长的一段？</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">字符</span><div class="trace-cells"><strong>(</strong><span>)</span><span>(</span><span>(</span><span>)</span></div></div>
+    <div class="trace-band"><span class="trace-label">栈底 → 栈顶</span><div class="trace-cells"><span>−1</span><strong>0</strong></div></div>
+  </div>
+  <p>下标 0 是左括号，把 0 压栈。栈底的 −1 表示字符串开头之前的位置。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">已配对</span><div class="trace-cells"><strong>(</strong><strong>)</strong><span>(</span><span>(</span><span>)</span></div></div>
+    <div class="trace-band"><span class="trace-label">栈底 → 栈顶</span><div class="trace-cells"><strong>−1</strong></div></div>
+  </div>
+  <p>读到下标 1 的右括号，弹出 0。新的栈顶是 −1，当前长度为 1 − (−1) = 2。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">尚待配对</span><div class="trace-cells"><span>(</span><span>)</span><strong>(</strong><strong>(</strong><span>)</span></div></div>
+    <div class="trace-band"><span class="trace-label">栈底 → 栈顶</span><div class="trace-cells"><span>−1</span><span>2</span><strong>3</strong></div></div>
+  </div>
+  <p>下标 2 和 3 都是左括号，先后压栈。此时最上面的是 3。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">末尾配对</span><div class="trace-cells"><span>(</span><span>)</span><i>(</i><strong>(</strong><strong>)</strong></div></div>
+    <div class="trace-band"><span class="trace-label">栈底 → 栈顶</span><div class="trace-cells"><span>−1</span><strong>2</strong></div></div>
+  </div>
+  <p>最后一个右括号弹出 3，露出 2。当前合法段只能从下标 3 开始，长度为 4 − 2 = 2。最长长度仍为 2。</p>
+  </li>
+</ol>
+</figure>
+
 ```python
 def longest_valid(s):
     stack = [-1]

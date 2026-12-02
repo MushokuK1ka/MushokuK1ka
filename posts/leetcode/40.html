@@ -6,9 +6,13 @@
   <meta name="description" content="区分同层和下一层的重复值，让每个数组位置只用一次。">
   <title>leetcode40:组合总和 II | tsumugi.</title>
   <link rel="stylesheet" href="/style.css?v=20261119-themes">
+  <link rel="stylesheet" href="/article-figures.css">
+  <link rel="stylesheet" href="/project-diagrams.css">
   <link rel="alternate" type="application/rss+xml" title="tsumugi 博客" href="/feed.xml">
   <link rel="icon" href="/favicon.png" type="image/png">
   <script src="/script.js?v=20261119" defer></script>
+  <script src="/article-figures.js" defer></script>
+  <script src="/project-models.js" defer></script>
 </head>
 <body class="article-page" id="top">
 <a class="skip-link" href="#main">跳到正文</a>
@@ -57,6 +61,39 @@ candidates = [2, 5, 2, 1, 2], target = 5
 </details>
 <h2>解题思路</h2>
 <p>第 40 题的每个位置只能用一次。我把递归起点改成 <code>i + 1</code>，打算收集完结果再去重，却超了内存。这里还缺一个条件。给两个值相同的 1 标上 <code>1a、1b</code>：在同一层先选 <code>1a</code> 或先选 <code>1b</code>，会产生重复的值组合。已经选完 <code>1a</code> 后，下一层再选 <code>1b</code>，却是得到 <code>[1, 1, 6]</code> 的必要步骤。所以跳过重复数字的条件必须包含 <code>i &gt; start</code>。</p>
+<figure class="algorithm-trace">
+<figcaption>同样是第二个 1，何时保留，何时跳过？</figcaption>
+<ol>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">当前路径</span><div class="trace-cells"><span>7</span><strong>1a</strong></div></div>
+    <div class="trace-band"><span class="trace-label">保存的组合</span><div class="trace-cells"><span>7</span><span>1</span></div></div>
+  </div>
+  <p>使用目标为 8 的示例。把降序排列后位于末尾的两个 1 标成 1a 和 1b。选 7 后还差 1，选 1a 得到 [7, 1]。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">当前路径</span><div class="trace-cells"><strong>7</strong></div></div>
+    <div class="trace-band"><span class="trace-label">这一层的两个选择</span><div class="trace-cells"><span>1a</span><i>1b</i></div></div>
+  </div>
+  <p>回到只选了 7 的那一层。如果改选同层的 1b，得到的仍然是 [7, 1]。它和上一个候选值相同，跳过。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">当前路径</span><div class="trace-cells"><span>6</span><strong>1a</strong></div></div>
+    <div class="trace-band"><span class="trace-label">下一层可选</span><div class="trace-cells"><strong>1b</strong></div></div>
+  </div>
+  <p>换到已经选了 6 的分支，再选 1a，还差 1。下一层从 1a 的下一个位置开始，1b 是这一层的第一个候选。</p>
+  </li>
+  <li>
+  <div class="trace-visual" aria-hidden="true">
+    <div class="trace-band"><span class="trace-label">当前路径</span><div class="trace-cells"><span>6</span><span>1a</span><strong>1b</strong></div></div>
+    <div class="trace-band"><span class="trace-label">保存的组合</span><div class="trace-cells"><span>6</span><span>1</span><span>1</span></div></div>
+  </div>
+  <p>选入 1b，刚好凑满 8。这里的两个 1 来自不同下标，经过了两层递归，保留组合 [6, 1, 1]。</p>
+  </li>
+</ol>
+</figure>
 <pre><code class="language-python">def combinations(candidates, target):
     values = sorted(candidates, reverse=True)
     result, path = [], []
