@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="408" height="780" viewBox="0 0 408 780" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">一次实验的文件交接时序</title>
+  <desc id="desc">本机模拟的工作台保留 task.json 并复制给执行端。执行端生成 result.csv 后中断，第一次收件因缺少 DONE.json 而等待。原尝试封存后，工作台再读取 DONE.json 和 result.csv，核对任务与结果摘要后归档。重新收件沿用原尝试号，重新计算才另开一次。</desc>
+  <defs>
+    <style>
+      text { fill: #202b43; font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif; }
+      .title { font-size: 24px; font-weight: 700; }
+      .label { font-size: 19px; font-weight: 650; }
+      .body { font-size: 17px; }
+      .file { font: 17px ui-monospace, Consolas, monospace; }
+      .link { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m0 0 8 4-8 4z" fill="#384f92"/></marker>
+    <marker id="amber" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m0 0 8 4-8 4z" fill="#925527"/></marker>
+    <marker id="green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m0 0 8 4-8 4z" fill="#22685e"/></marker>
+  </defs>
+  <rect width="408" height="780" rx="14" fill="#f7f8fc"/>
+  <text x="18" y="36" class="title">一次实验怎样交接文件</text>
+  <text x="18" y="62" class="body">从上往下读 · 同一台电脑的两个目录</text>
+
+  <rect x="12" y="81" width="122" height="65" rx="9" fill="#eaf0fa" stroke="#b6c4e2"/>
+  <rect x="274" y="81" width="122" height="65" rx="9" fill="#ecf5f1" stroke="#aacabd"/>
+  <g text-anchor="middle">
+    <text x="73" y="109" class="label">工作台</text><text x="73" y="132" class="file">desk/</text>
+    <text x="335" y="109" class="label">执行端</text><text x="335" y="132" class="file">worker/</text>
+  </g>
+  <rect x="16" y="294" width="376" height="134" rx="10" fill="#fcf3e8"/>
+  <path d="M73 147v533m262-533v533" stroke="#b8c4d6" stroke-width="2"/>
+  <g text-anchor="middle">
+    <text x="204" y="176" class="label">派单 · submit</text>
+    <text x="204" y="200" class="body">自留一份，交付 task.json</text>
+  </g>
+  <path d="M73 211h260" class="link" stroke="#384f92" marker-end="url(#blue)"/>
+
+  <g text-anchor="end">
+    <text x="318" y="247" class="label">执行 · run 1</text>
+    <text x="318" y="272" class="body">写出 result.csv，尚未封存</text>
+  </g>
+  <path d="M335 235h24v39h-23" class="link" stroke="#22685e" marker-end="url(#green)"/>
+
+  <text x="204" y="323" class="label" text-anchor="middle">首次收件 · collect 1</text>
+  <path d="M73 337h260" class="link" stroke="#384f92" marker-end="url(#blue)"/>
+  <text x="204" y="366" class="body" text-anchor="middle">未找到 DONE.json</text>
+  <path d="M335 379H75" class="link" stroke="#925527" stroke-dasharray="6 4" marker-end="url(#amber)"/>
+  <text x="204" y="408" class="body" text-anchor="middle">等待，保留这次的 CSV</text>
+
+  <g text-anchor="end">
+    <text x="318" y="460" class="label">封存 · seal 1</text>
+    <text x="318" y="484" class="body">记录摘要，最后写 DONE.json</text>
+  </g>
+  <path d="M335 449h24v39h-23" class="link" stroke="#22685e" marker-end="url(#green)"/>
+
+  <text x="204" y="532" class="label" text-anchor="middle">再次收件 · collect 1</text>
+  <path d="M73 547h260" class="link" stroke="#925527" stroke-dasharray="6 4" marker-end="url(#amber)"/>
+  <text x="204" y="578" class="file" text-anchor="middle">DONE.json + result.csv</text>
+  <path d="M335 591H75" class="link" stroke="#22685e" marker-end="url(#green)"/>
+
+  <text x="87" y="633" class="label">核对任务、尝试号、摘要</text>
+  <text x="87" y="659" class="body">一致才把这份 CSV 存入工作台。</text>
+  <path d="M73 620H49v39h23" class="link" stroke="#384f92" marker-end="url(#blue)"/>
+  <rect x="16" y="690" width="376" height="72" rx="9" fill="#fff" stroke="#bcc6d5"/>
+  <text x="30" y="719" class="body">补收同一份结果，继续用 attempt-1。</text>
+  <text x="30" y="745" class="body">想再算一遍，才新开 attempt-2。</text>
+</svg>

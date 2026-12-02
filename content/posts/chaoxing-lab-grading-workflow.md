@@ -6,6 +6,11 @@ description: "从空目录建一条离线批改流水线：把三份虚构 Word 
 
 三份作业附件，最后应该在成绩表里占几行？这个练习的答案是两行。学生甲分两次交了同一个实验，学生乙交了一份报告，但用的章节标题和模板不同。按文件计数会给甲记两次成绩，把没读到的正文当成没写又会给乙错扣分。下面从一个空目录做起，亲手处理这两种情况。
 
+<figure class="workflow-map">
+<a href="/images/project-guides/chaoxing-lab-grading-workflow.svg" aria-label="打开作业归组和评分原图"><img src="/images/project-guides/chaoxing-lab-grading-workflow.svg" width="500" height="602" decoding="async" alt="甲的首次报告和补件共用 R0001，乙的报告编为 R0002。评阅人按编号给分，教师在导表时用对照表还原学号。"></a>
+<figcaption>跟着甲的两份附件走一遍。初稿和补件都保留，到成绩表里只占一行。乙的材料也占一行，教师复核前，分数留空。</figcaption>
+</figure>
+
 ## 第一次运行：造三份报告，不用账号
 
 准备 Python 3.10 或更高版本。教学脚本只读自己生成的虚构 DOCX，全程在本机运行。Windows 打开 PowerShell，在准备放练习的目录执行下面的命令。如果电脑用 `python` 启动 Python，把第三行的 `py -3` 换成 `python`。也可以直接下载这个单文件放到练习目录。<a href="/examples/grade-lab.py" download="grade-lab.py">下载教学源码 grade-lab.py</a>
@@ -47,20 +52,12 @@ DOCX 里的标题也是段落。`archive` 是已打开的 ZIP，`member` 是其�
 doc = Document(io.BytesIO(archive.read(member)))
 lines = [p.text.strip() for p in doc.paragraphs]
 if "五、实验过程" in lines:
+    # 跳过封面和标题本身，只把后续段落交给评阅人。
     start = lines.index("五、实验过程") + 1
     body = "\n".join(lines[start:])
 ```
 
 打开 `R0001-01.txt`，封面已经略去，正文里的虚构姓名也换成了「〔姓名〕」。`R0001-02.txt` 保留了甲补交的表尾测试。乙的报告用「实验步骤」作标题，所以没有生成 `R0002-01.txt`；`batch.json` 中仍保留 `R0002` 和原因。读不到规定章节只说明提取器没有找到入口，此时应查看原件。
-
-<figure class="project-diagram" data-layout="fork">
-<figcaption>同一批附件生成两套材料，只有教师侧能从编号找回学号</figcaption>
-<ol>
-<li><strong>三份 DOCX</strong>先分成两组，再给每份报告保留组内序号。原 ZIP 留在本机。</li>
-<li><strong>评阅侧 · batch/review</strong>按 R0001 阅读正文和补件，填一行成绩。R0002 也占一行，但可以暂缓评分。</li>
-<li><strong>教师侧 · batch/private</strong>student-map.json 保存编号到学号的映射。出表时只在这一侧换回学号。</li>
-</ol>
-</figure>
 
 ## 手工评两行，让脚本负责算术
 
@@ -79,6 +76,14 @@ R0002,复核,,,报告使用其他标题，教师需查看原件
 ```
 
 打开 `batch/private/评分结果.xlsx`。第一条成绩的学号应当完整显示为 `00000001`，分数是 **95**。下一条是 `00000002`，分数单元格为空。待复核如果填成数字 0，计算平均分时就会把它算作一次零分。程序把学号写成文本，把待复核的分数留空。
+
+写成绩表时，`ref` 是当前行的评阅编号，`mapping` 是教师保存的学号对照表。评分分支已经算好分数。遇到待复核的行，就把 `score` 设为 Python 的空值 `None`。
+
+```python
+# 到教师侧才换回学号。score 为 None 时，第二列就是空单元格。
+sheet.append([mapping[ref], score, deductions, note])
+sheet.cell(sheet.max_row, 1).data_type = "s"  # 学号列写作文本，保留开头的零。
+```
 
 可以故意改两次，看看哪里值得让程序把关。
 

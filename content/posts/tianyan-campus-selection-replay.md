@@ -14,17 +14,12 @@ description: "从空白 3D 工程做两台可点选的充电桩，读取三小�
 2. 在 Hierarchy 里 **Create Empty**，命名为 `DemoA`，Position 设为 `(-1.2, 0, 0)`。右键 `DemoA → 3D Object → Cube`，将子物体命名为 `Shell`，局部 Position 设为 `(0, 1, 0)`，Scale 设为 `(0.7, 2, 0.5)`。保留方块自带的 Box Collider，这是鼠标射线可以命中的形状。
 3. 复制整个 `DemoA`，将副本改名为 `DemoB`，根的 Position 改为 `(1.2, 0, 0)`。两个外壳都可以叫 `Shell`。它们的父节点已经区分了左右两台桩。在 Game 页选择约 **960 × 540** 的画面，左上角留给数据面板。
 
-<figure class="project-diagram" aria-label="从点击三维模型到高亮拓扑图的过程">
-<figcaption>点击桩面后，选择如何传到接线图</figcaption>
-<ol>
-<li><strong>命中网格</strong>　从鼠标位置向场景投出射线，找到点中的桩面。</li>
-<li><strong>查所属设备</strong>　从网格查到模型组，把它对应的设备标识设为当前选择。</li>
-<li><strong>找相邻连接</strong>　模型索引还记录每条线的两个端点。选设备可找到连线，选连线可以反查两端。</li>
-<li><strong>刷新两种视图</strong>　三维模型和二维接线图分别突出当前选择与相邻对象。切换视图后，设备标识仍然相同。</li>
-</ol>
+<figure class="workflow-map">
+<a href="/images/project-guides/tianyan-campus-selection-replay.svg" aria-label="打开设备点选与回放原图"><img src="/images/project-guides/tianyan-campus-selection-replay.svg" width="600" height="920" loading="lazy" decoding="async" alt="点中 B 的碰撞体后，设备标识 B 同时决定高亮哪条支路和读取哪行样本。下方并排绘出 A 在 09 时为零、B 在同一时刻缺测的两条曲线。"></a>
+<figcaption>选桩决定读哪一行，回放时间决定看哪一列。在 09:00 切换两台桩，可以看到零值落在横轴上，缺测处留白。点击图可放大。</figcaption>
 </figure>
 
-这一步给以后换模型留了余地。柜门、屏幕、插座可能各有一个碰撞体。如果硬编码“点中名字叫 Shell 的网格就选 A”，点第二个 Shell 时就会出错。下面的代码检查命中物体在 A 或 B 的哪一棵子树里。正式园区有更多设备，载入时会先建好碰撞体到设备标识的索引，点选之后即可直接查表。
+柜门、屏幕、插座可能各有一个碰撞体。如果硬编码“点中名字叫 Shell 的网格就选 A”，点第二个 Shell 时就会出错。下面的代码检查命中物体在 A 或 B 的哪一棵子树里。正式园区的设备更多，载入时会建立碰撞体到设备标识的索引。接线图还记录每条线的两个端点。选设备可以找到接在哪些线上，选线也能反查两端的设备。
 
 ## 用同一时刻读三种画面
 
@@ -62,6 +57,7 @@ public class CampusMini : MonoBehaviour
         {
             string[] cell = lines[i].Trim().Split(',');
             if (cell.Length != 4) throw new System.FormatException(lines[i]);
+            // 数组各格初始为 null，遇到空字段就保留缺测。
             var row = new float?[3];
             for (int h = 0; h < row.Length; h++)
                 if (cell[h + 1].Length > 0)
@@ -89,6 +85,7 @@ public class CampusMini : MonoBehaviour
     {
         if (!Input.GetMouseButtonDown(0)) return;
         Vector3 mouse = Input.mousePosition;
+        // 面板原点在左上，鼠标原点在左下。先换算位置，避免点到面板后面的桩。
         if (panel.Contains(new Vector2(mouse.x, Screen.height - mouse.y))) return;
         if (!Physics.Raycast(view.ScreenPointToRay(mouse), out RaycastHit hit)) return;
         if (hit.transform.IsChildOf(a)) Select("A");
@@ -110,6 +107,7 @@ public class CampusMini : MonoBehaviour
         for (int h = 0; h < 3; h++)
         {
             float? sample = series[selected][h];
+            // 缺一小时就断开折线，否则前后两个读数之间会多出一段直线。
             if (!sample.HasValue) { previous = null; continue; }
             float x = Mathf.Lerp(area.xMin + 8, area.xMax - 8, h / 2f);
             float y = Mathf.Lerp(area.yMax - 5, area.yMin + 5, sample.Value / 6f);

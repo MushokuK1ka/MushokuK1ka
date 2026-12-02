@@ -42,13 +42,9 @@
       <div class="article-content">
 <p>假设美术和审稿两位同事要共用一个「交付资料」库。美术可以替换封面，审稿的人只需要取走定稿。两人都从浏览器进库。这种工作用文件共享就能完成，项目因此选了 Seafile 社区版，把文档在线协作留给有实际需求时再加。</p>
 <p>准备一台有固定内网 IPv4 地址、可以联网拉取镜像的 Ubuntu Server 24.04 主机，以及同一局域网内的一台 Windows 电脑。给实验机分配 4 核、4 GB 内存，磁盘除了放交付文件，还要给历史版本和备份留出空间。本文在一台空主机上使用 443 端口和 Docker Compose。示例站名是 <code>files.example.test</code>。团队网段、服务器地址和密码由读者填写。<a href="https://manual.seafile.com/13.0/setup/system_requirements/">Seafile 硬件要求</a></p>
-<figure class="project-diagram">
-<figcaption>从浏览器取回一个文件，会经过哪几层</figcaption>
-<ol>
-<li><strong>浏览器 → Caddy</strong>内网 DNS 给出服务器地址，Caddy 在 443 端口提供 HTTPS，并检查连接来自哪个网段。</li>
-<li><strong>Caddy → Seafile</strong>通过入口后，Seafile 再根据账号和资料库的共享关系判断能否读写。</li>
-<li><strong>Seafile → 存储</strong>MariaDB 保存账号和资料库管理记录，文件内容及目录版本另行持久化。Redis 提供缓存。</li>
-</ol>
+<figure class="workflow-map">
+<a href="/images/project-guides/seafile-project-library.svg" aria-label="打开内网项目盘架构图原图"><img src="/images/project-guides/seafile-project-library.svg" width="520" height="868" loading="lazy" decoding="async" alt="浏览器向内网 DNS 查询服务器地址，随后通过 HTTPS 连接 Caddy。Caddy 检查来源网段，Seafile 再按资料库权限决定能否读写。下方标出了数据库、文件和证书各自的备份位置。"></a>
+<figcaption>浏览器查到服务器地址后，直接连接 Caddy。Caddy 检查来源网段，Seafile 检查资料库权限。图下方列出了恢复文件和这些权限时需要保留的目录。</figcaption>
 </figure>
 <h2>在空主机上装 Docker</h2>
 <p>以下 Linux 命令在服务器的 Bash 中运行。下面第一行切换到管理员终端。如果已经装好 Docker，只需在管理员终端执行最后两条命令。能列出容器并打印 Compose 版本，就可以准备资料库。<a href="https://docs.docker.com/engine/install/ubuntu/">Docker 官方 Ubuntu 安装说明</a></p>
@@ -82,6 +78,7 @@ umask 077
 curl -fsSLo seafile-server.yml https://manual.seafile.com/13.0/repo/docker/ce/seafile-server.yml
 read -rp '服务器内网 IPv4：' lan_ip
 read -rp '允许访问的客户端 IPv4 网段（CIDR）：' lan_cidr
+# 仅首次建站时生成密码。后续启动沿用同一份 .env。
 cat &gt; .env &lt;&lt;EOF
 COMPOSE_FILE=seafile-server.yml,lan.yml
 COMPOSE_PATH_SEPARATOR=,
@@ -110,6 +107,7 @@ EOF
   gateway:
     image: caddy:2-alpine
     restart: unless-stopped
+    # 只在指定的内网地址监听 HTTPS。
     ports:
       - &quot;${LAN_IP:?请填写服务器内网地址}:443:443/tcp&quot;
     environment:
@@ -129,6 +127,7 @@ EOF
 {$LAN_HOST} {
     tls internal
     @team remote_ip {$LAN_CIDR}
+    # 允许网段的请求交给 Seafile，再由它检查账号权限。
     handle @team {
         reverse_proxy seafile:80
     }
@@ -148,7 +147,8 @@ docker compose logs --tail=60 gateway seafile
 <p>初次启动要等数据库建表。等 <code>seafile</code> 变为 <code>healthy</code>，再到客户端访问。只有 <code>gateway</code> 的 443 应发布在宿主机指定的内网地址上。<code>docker compose ps</code> 中其他服务出现孤立的 <code>80/tcp</code> 或 <code>3306/tcp</code>，只是容器端口说明。公开到宿主机的映射才会有 <code>-&gt;</code>。</p>
 <h2>在客户端信任证书，再分配读写权限</h2>
 <p>Caddy 生成的根证书保存在 <code>state/caddy</code>。从服务器导出根证书的<strong>公钥证书文件</strong>，记录它的 SHA-256。在已经信任的文件传输通道中把这一个 <code>.crt</code> 交给测试电脑。带私钥的整个 Caddy 数据目录由服务器保管。</p>
-<pre><code class="language-bash">docker compose cp gateway:/data/caddy/pki/authorities/local/root.crt ./seafile-lab-root.crt
+<pre><code class="language-bash"># 只把根证书交给客户端，签发证书的私钥留在服务器上。
+docker compose cp gateway:/data/caddy/pki/authorities/local/root.crt ./seafile-lab-root.crt
 sha256sum seafile-lab-root.crt
 </code></pre>
 <p>在 Windows 的证书文件所在目录运行下面两条 PowerShell 命令。先对照两端的摘要，相同后再执行第二条，将证书加入当前用户的受信任根。仅在受管理的测试电脑上信任这个项目的 CA。使用其他系统的成员请将同一证书导入浏览器或客户端实际使用的信任库。</p>
@@ -204,8 +204,9 @@ $before -eq $after
   umask 077
   install -d -m 0700 /var/backups/seafile-lab
   backup=&quot;/var/backups/seafile-lab/$(date +%Y%m%d-%H%M%S).tar.gz&quot;
-  docker compose stop -t 120
+  # 停止写入后再一起归档文件和数据库。退出子终端时重新启动服务。
   trap 'docker compose start' EXIT
+  docker compose stop -t 120
   tar -C /opt -czf &quot;$backup&quot; seafile-lab
   tar -tzf &quot;$backup&quot; &gt; /dev/null
 )

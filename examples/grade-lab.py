@@ -79,6 +79,7 @@ def prepare():
             if not match:
                 raise ValueError("本教学程序只处理 init 生成的虚构报告。")
             student_id, name = match.groups()
+            # 学号相同的附件归入同一组，补件保留下来，成绩只记一行。
             groups.setdefault(student_id, []).append((member, name))
         mapping, issues = {}, {}
         for index, (student_id, files) in enumerate(sorted(groups.items()), 1):
@@ -89,6 +90,7 @@ def prepare():
                 doc = Document(io.BytesIO(archive.read(member)))
                 lines = [p.text.strip() for p in doc.paragraphs]
                 if HEADING not in lines or not any(lines[lines.index(HEADING) + 1:]):
+                    # 把提取问题交给教师复核；仍保留这名学生的评阅号。
                     issues[ref].append(f"附件 {seq} 缺少指定章节或正文")
                     continue
                 text = "\n".join(lines[lines.index(HEADING) + 1:])
@@ -108,6 +110,7 @@ def prepare():
 def export():
     review, private = RUN / "review", RUN / "private"
     batch, rubric = read_json(review / "batch.json"), read_json(RUBRIC)
+    # 评完分后改过扣分标准，旧成绩就不能按新标准导出。
     if fingerprint() != batch["rubric_sha256"]:
         raise ValueError("评分标准自 prepare 后已改变。请恢复原标准或另建批次。")
     mapping = read_json(private / "student-map.json")
@@ -129,6 +132,7 @@ def export():
         if not note or not note.strip() or None in row:
             raise ValueError(f"{ref} 缺少说明或列数不符。")
         if status == "复核" and amounts == ["", ""]:
+            # None 会留下空单元格；填 0 会影响平均分。
             score, deductions = None, ""
         elif status == "已评" and not batch["issues"][ref]:
             if any(not value or not value.isascii() or not value.isdecimal() or int(value) > rubric[key]
@@ -139,6 +143,7 @@ def export():
         else:
             raise ValueError(f"{ref} 状态与材料不符，有提取问题时请填复核并留空扣分。")
         sheet.append([mapping[ref], score, deductions, note])
+        # 文本格式保住学号前导零，也避免 Excel 把评语当成公式。
         sheet.cell(sheet.max_row, 1).data_type = "s"
         sheet.cell(sheet.max_row, 4).data_type = "s"
     dest = private / "评分结果.xlsx"

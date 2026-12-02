@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 602" width="500" height="602" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">三份附件，怎样变成两行成绩</title>
+  <desc id="desc">学生甲的首次报告和补件共用一个编号，乙单独编号。左路给评阅人匿名正文与提取问题，右路由教师保存学号对照表。导出时合并人工评分和学号，甲得九十五分，乙待复核，分数为空。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path fill="#586780" d="M0 0 9 4 0 8Z"/>
+    </marker>
+    <g id="paper" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 1h12l6 6v19H3zM15 1v7h6M7 13h10M7 18h7"/>
+    </g>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; fill:#202b43 }
+    .heading { font-size:28px; font-weight:700 }
+    .label { font-size:23px; font-weight:700 }
+    .note { font-size:19px }
+    .data { font-family:Consolas,monospace; font-size:19px; fill:#384f92 }
+    .wires { fill:none; stroke:#586780; stroke-width:2; stroke-linejoin:round; marker-end:url(#arrow) }
+  </style>
+  <rect width="500" height="602" rx="18" fill="#f7f8fc"/>
+  <text x="24" y="43" class="heading">三份附件，两行成绩</text>
+  <g fill="#fff" stroke="#c6cfdf" stroke-width="1.5">
+    <rect x="24" y="67" width="215" height="73" rx="12"/><rect x="261" y="67" width="215" height="73" rx="12"/>
+  </g>
+  <g color="#384f92"><use href="#paper" x="37" y="85"/><use href="#paper" x="43" y="91"/><use href="#paper" x="277" y="88"/></g>
+  <text x="82" y="98" class="label">学生甲</text><text x="82" y="124" class="note">首次报告＋补件</text>
+  <text x="321" y="98" class="label">学生乙</text><text x="321" y="124" class="note">一份报告</text>
+  <path class="wires" d="M132 140v11l54 18"/><path class="wires" d="M368 140v11l-54 18"/>
+  <rect x="76" y="171" width="348" height="74" rx="12" fill="#e8edf9" stroke="#9daed3"/>
+  <text x="250" y="203" text-anchor="middle" class="label">按学号归组，再编评阅号</text>
+  <text x="250" y="229" text-anchor="middle" class="note">甲 → R0001　乙 → R0002</text>
+  <path class="wires" d="M250 245v17H132v24"/><path class="wires" d="M250 262h118v24"/>
+  <rect x="24" y="289" width="215" height="136" rx="12" fill="#e7f3ef" stroke="#98beb1"/>
+  <rect x="261" y="289" width="215" height="136" rx="12" fill="#fcf1df" stroke="#d8b78b"/>
+  <text x="41" y="323" class="label" style="fill:#22685e">评阅人</text>
+  <text x="41" y="354" class="note">读匿名正文和补件</text>
+  <text x="41" y="380" class="note">按编号填扣分</text><text x="41" y="406" class="note">提取失败则标复核</text>
+  <text x="278" y="323" class="label" style="fill:#83501e">教师</text>
+  <text x="278" y="354" class="note">保管原始附件</text>
+  <text x="278" y="380" class="note">保留每个编号</text><text x="278" y="406" class="note">对应的原学号</text>
+  <path class="wires" d="M132 425v17h118v23"/><path class="wires" d="M368 425v17H250"/>
+  <rect x="24" y="467" width="452" height="114" rx="12" fill="#fff" stroke="#b3bfd5"/>
+  <text x="42" y="498" class="label">按编号合并，导出 Excel</text>
+  <path d="M42 510h415" stroke="#d1d8e4"/>
+  <text x="43" y="537" class="data">00000001</text><text x="184" y="537" class="note">95 分</text>
+  <text x="43" y="565" class="data">00000002</text><text x="184" y="565" class="note">留空，等教师看原件</text>
+</svg>

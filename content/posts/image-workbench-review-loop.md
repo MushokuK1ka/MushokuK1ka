@@ -4,7 +4,12 @@ date: "2026-11-19"
 description: "用一个本地 Python 脚本做出图像审稿工作台。亲手审两稿招牌，试一次选错文件，最后从记录中导出成品。"
 ---
 
-第一稿招牌右侧少了半个字，第二稿把字移到了正中。交付时，怎样保证发出去的是第二次看到的原图？这次练习从一个空目录开始，画两份能用浏览器打开的 SVG，把退稿原因、修改后的图和最终结论串起来。整个过程在本机运行，只需 Python 3.9 或更新版本。
+第一稿的「雨夜花店」只能看见前半截，第二稿把字移到了正中。交付时，怎样保证发出去的是第二次看到的原图？这次练习从一个空目录开始，画两份能用浏览器打开的 SVG，把退稿原因、修改后的图和最终结论串起来。整个过程在本机运行，只需 Python 3.9 或更新版本。
+
+<figure class="workflow-map">
+<a href="/images/project-guides/image-workbench-review-loop.svg" aria-label="打开图像审稿工作流原图"><img src="/images/project-guides/image-workbench-review-loop.svg" width="408" height="738" alt="同一任务的两稿招牌：第一稿文字越界，退回并记录原因；第二稿重新审阅后导出。下方列出三种结论各自保存的文件。"></a>
+<figcaption>虚线处再运行一次 <code>make 1</code>。任务号仍是 0001，文件名末尾的稿号从 1 变为 2。</figcaption>
+</figure>
 
 ## 准备工作目录，保存脚本
 
@@ -54,6 +59,7 @@ db.execute("""CREATE TABLE IF NOT EXISTS shots(
     task INTEGER, attempt INTEGER, image BLOB, verdict TEXT, note TEXT,
     PRIMARY KEY(task, attempt))""")
 with db:
+    # 先取得写锁，两个终端同时返工时才不会分到相同的稿号。
     db.execute("BEGIN IMMEDIATE")
     if a.command == "export":
         folders = {"pass": "accepted", "uncertain": "review", "retry": "rejected"}
@@ -72,6 +78,7 @@ with db:
                          (a.task,)).fetchone()
         if a.command == "make":
             if row and row["verdict"] is None:
+                # 出图后中途关闭，再来时仍交还那一稿。
                 attempt, image = row["attempt"], row["image"]
             else:
                 if row and (row["verdict"] != "retry" or row["attempt"] >= 2):
@@ -91,6 +98,7 @@ with db:
         else:
             if not row or row["verdict"] is not None:
                 raise SystemExit("没有等待审阅的候选图")
+            # 文件名可以改；对照原图的字节，才能发现误选的预览图。
             if hashlib.sha256(a.file.read_bytes()).digest() != hashlib.sha256(row["image"]).digest():
                 raise SystemExit("选中的文件与这次候选原图不同")
             db.execute("UPDATE shots SET verdict=?,note=? WHERE task=? AND attempt=?",
@@ -151,16 +159,6 @@ Get-ChildItem .\gallery\accepted, .\gallery\review, .\gallery\rejected
 练习把原图字节留在 SQLite 里，重新运行 `export` 会按同一批记录写出文件。几幅小图这样处理很方便。实际工作台处理大图时，把文件放在暂存目录，另记任务号、尝试号和文件位置。通过或待复核时移动原图，退稿时留下原因并清掉那次的暂存图。
 
 ## 从这个小样接到三个窗口
-
-<figure class="project-diagram">
-<figcaption>从一个构图到三个去处，分流依据是审图结论</figcaption>
-<ol>
-<li><strong>写方案</strong>提示词页给出主题、场景、构图和完整提示词。新镜头会与近期的构图文字比较，返工沿用原主题。</li>
-<li><strong>暂存原图</strong>工作台把候选文件放入暂存目录，用任务号和尝试号命名。审图页读取同一份文件。</li>
-<li><strong>通过或待复核</strong>通过就把原图移入 <code>accepted/</code>。关键部位看不清、审图回复读不出明确结论时，原图与说明进入 <code>review/</code>。</li>
-<li><strong>有明确缺陷</strong>把原因和提示词写入 <code>rejected/</code>，清掉该次候选图。首次失败回到写方案这一步，同一任务最多返工一次。</li>
-</ol>
-</figure>
 
 原项目用 Node.js 和 Playwright 把提示词、生图、审图分成三个本地模拟页。提示词页会把近期构图说明的大小写、空格和标点统一，再找重复。把同一机位换个说法仍可能通过，所以审图时还要对照画面。测试里，审图意见「右手与杯柄粘连」随原提示词回到返工队列；关键部位被遮住、难以判断时，候选图留给人工复核。
 

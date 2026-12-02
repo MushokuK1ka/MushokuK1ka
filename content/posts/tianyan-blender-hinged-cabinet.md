@@ -22,13 +22,9 @@ description: "从空场景做一个铰链柜门，导出带层级的 FBX，在 U
 <p class="pivot-reading">开门 45° 时，左图的小方块仍在铰链里；右图的小方块已经离开铰链，转进柜内。</p>
 </figure>
 
-<figure class="project-diagram" data-layout="fork" aria-label="测控柜模型中各部件的运动关系">
-<figcaption>同一台柜子，按运动关系拆成两支</figcaption>
-<ol>
-<li><strong>柜体根节点</strong>　移动整机时，两支随柜体一起移动。</li>
-<li><strong>固定支</strong>　柜壳、导轨和插卡固定在柜内。开门时它们留在原位。</li>
-<li><strong>转动支</strong>　铰链轴带动门板、观察窗、把手和门灯。铰链所在的轴线保持原位，把手绕轴画弧。</li>
-</ol>
+<figure class="workflow-map">
+<a href="/images/project-guides/tianyan-blender-hinged-cabinet.svg" aria-label="打开柜门制作与导入原图"><img src="/images/project-guides/tianyan-blender-hinged-cabinet.svg" width="600" height="776" loading="lazy" decoding="async" alt="Blender 的柜体按运动关系分为两支，经 FBX 导入 Unity。下方俯视图画出门尖绕固定铰链转过 90° 的轨迹。"></a>
+<figcaption>沿着层级看两个端点：ClosedTip 随门转动，OpenTip 留在柜体上，给门尖标出开到位的位置。点击图可放大。</figcaption>
 </figure>
 
 先在电脑上建一个空目录，例如 `cabinet-lesson`。在 Blender 选择 **File → New → General**，在 3D 视图按 `A` 选中默认物体，按 `X` 确认删除。把新文件保存为该目录下的 `cabinet.blend`。切到 **Scripting** 工作区，在文本编辑器点 **New**，粘贴以下代码，点 **Run Script**。代码会在同一目录写出 `WorkshopCabinet.fbx`。第一次运行请用空目录，以免覆盖同名练习文件。
@@ -70,6 +66,7 @@ hinge = empty("Hinge", root, (-0.40, -0.21, 0.6))
 box("Door", hinge, (0.40, 0, 0), (0.80, 0.025, 1.16))
 box("Handle", hinge, (0.70, -0.025, 0), (0.04, 0.05, 0.14))
 empty("ClosedTip", hinge, (0.8, 0, 0))
+# 目标点挂在柜体上，开门时才会留在原处。
 empty("OpenTip", root, (-0.40, -1.01, 0.6))
 
 bpy.ops.object.select_all(action='DESELECT')
@@ -109,6 +106,7 @@ public class CabinetDoor : MonoBehaviour
 
     void Awake()
     {
+        // 两个端点都换算到柜体的坐标系，整柜转向后仍能算出开门角度。
         Transform frame = hinge.parent;
         Vector3 start = frame.InverseTransformPoint(closedTip.position) - hinge.localPosition;
         Vector3 end = frame.InverseTransformPoint(openTip.position) - hinge.localPosition;
@@ -119,6 +117,7 @@ public class CabinetDoor : MonoBehaviour
     public void SetOpen(bool open)
     {
         opened = open;
+        // 每次直接取已保存的姿态，多次点击也不会越转越远。
         hinge.localRotation = open ? openPose : closedPose;
     }
 
@@ -136,4 +135,4 @@ public class CabinetDoor : MonoBehaviour
 
 如果按钮出现、画面却没动，先在 Play 模式点按钮，看 `Hinge` 的 Inspector 中 Rotation 是否变化。数值变化而门不动，检查 `Door` 的父节点；门和搁板一起动，检查是不是把根节点拖进了 Hinge 槽；门能动但相机里看不到，回到 Scene 视图从侧面观察。这样每一步都能缩小出错的范围。
 
-天演原样件把门的开合、两盏灯的状态和样本时间分别绑定。这里可以先做一个小扩展：把一块小立方体挂在 `Hinge` 下当作门灯，再把另一块挂在柜体根节点上。把门打开，只有门上的小块会动。以后给它们接入亮灭状态时，就知道灯的**位置**该跟哪组零件，亮灭又该从哪里单独更新。
+天演原样件的柜体上固定着导轨和插卡，观察窗、把手和门灯则跟门一起转。门的开合、两盏灯的状态和样本时间分别绑定。在练习柜上也可以试试，把一块小立方体挂在 `Hinge` 下当作门灯，再把另一块挂在柜体根节点上。把门打开，只有门上的小块会动。以后给它们接入亮灭状态时，位置仍由各自的父节点决定。

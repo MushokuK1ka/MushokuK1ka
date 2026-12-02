@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="920" viewBox="0 0 600 920" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">点一下充电桩，如何找到它的支路和功率曲线</title>
+  <desc id="desc">点击模型，射线命中外壳的碰撞体。从外壳的父节点得到设备标识 B，模型、支路和三小时的功率曲线都按同一个标识更新。下方比较 09 时的两台桩：A 的值为零，曲线经过基线；B 没有记录，曲线留白。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 9 4.5 0 9z" fill="#384f92"/></marker>
+    <style>
+      text{font-family:"Microsoft YaHei","Noto Sans CJK SC","PingFang SC",sans-serif;fill:#202b43}
+      .section{font-size:29px;font-weight:700}.label{font-size:25px;font-weight:650}.note{font-size:22px}
+      .tick{font-size:21px}.link{fill:none;stroke:#384f92;stroke-width:3;stroke-linejoin:round;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="598" height="918" rx="18" fill="#f7f8fc" stroke="#c8cee1"/>
+  <text class="section" x="30" y="48">点中的是哪一台桩？</text>
+  <g stroke-linejoin="round" stroke-width="2.5">
+    <path d="M62 87 76 80h49v78l-14 8H62z" fill="#dde2ee" stroke="#536078"/>
+    <path d="M62 87h49v79m0-79 14-7" fill="none" stroke="#536078"/>
+    <path d="M73 99h26v17H73z" fill="#fff" stroke="#536078"/>
+    <path d="M185 87 199 80h49v78l-14 8h-49z" fill="#f4c789" stroke="#925527"/>
+    <path d="M185 87h49v79m0-79 14-7" fill="none" stroke="#925527"/>
+    <path d="M196 99h26v17h-26z" fill="#fff" stroke="#925527"/>
+  </g>
+  <text class="note" x="87" y="150" text-anchor="middle">A</text>
+  <text class="note" x="209" y="150" text-anchor="middle">B</text>
+  <path class="link" d="M327 126 245 122" stroke-dasharray="7 4"/>
+  <path d="m335 105 16 31-12-4-7 8z" fill="#fff" stroke="#384f92" stroke-width="3" stroke-linejoin="round"/>
+  <text class="note" x="366" y="130">点击 B 的外壳</text>
+  <path class="link" d="M300 164v23"/>
+  <rect x="30" y="194" width="540" height="83" rx="11" fill="#fff" stroke="#384f92" stroke-width="2"/>
+  <text class="label" x="300" y="229" text-anchor="middle">从屏幕坐标向场景投出射线</text>
+  <text class="note" x="300" y="258" text-anchor="middle">Raycast 命中 Shell 的碰撞体</text>
+  <path class="link" d="M300 277v31"/>
+  <rect x="98" y="315" width="404" height="80" rx="11" fill="#e7ebf7" stroke="#384f92" stroke-width="2"/>
+  <text class="label" x="300" y="347" text-anchor="middle">查外壳属于哪个父节点</text>
+  <text class="note" x="300" y="376" text-anchor="middle">DemoB → 当前设备标识 B</text>
+  <path class="link" d="M300 395v19H152v22"/>
+  <path class="link" d="M300 414h148v22"/>
+  <rect x="26" y="444" width="253" height="105" rx="10" fill="#fbefdf" stroke="#925527" stroke-width="2"/>
+  <text class="label" x="152" y="478" text-anchor="middle">模型与支路</text>
+  <text class="note" x="152" y="509" text-anchor="middle">B 的外壳变黄</text>
+  <text class="note" x="152" y="536" text-anchor="middle">面板显示 Feeder / B</text>
+  <rect x="321" y="444" width="253" height="105" rx="10" fill="#e4f2ed" stroke="#22685e" stroke-width="2"/>
+  <text class="label" x="447" y="478" text-anchor="middle">回放读哪一行？</text>
+  <text class="note" x="447" y="509" text-anchor="middle">在 CSV 中找到 B</text>
+  <text class="note" x="447" y="536" text-anchor="middle">三小时读数：2、空、4</text>
+  <path class="link" d="M447 549v19H300v21"/>
+  <text class="section" x="30" y="630">都停在 09:00，换一台桩</text>
+  <text class="note" x="30" y="665">功率单位为 kW。图底的横轴为零。</text>
+  <rect x="26" y="685" width="253" height="214" rx="11" fill="#fff" stroke="#b7c6c1" stroke-width="2"/>
+  <rect x="321" y="685" width="253" height="214" rx="11" fill="#fff" stroke="#cdbdae" stroke-width="2"/>
+  <text class="label" x="152" y="720" text-anchor="middle">A · 有读数</text>
+  <text class="label" x="447" y="720" text-anchor="middle">B · 缺一小时</text>
+  <g fill="none" stroke="#8692a5" stroke-width="2">
+    <path d="M70 741v74h164M365 741v74h164"/>
+    <path d="M152 745v70m295-70v70" stroke-dasharray="4 5"/>
+  </g>
+  <path d="m83 748 69 67 69-33.5" fill="none" stroke="#22685e" stroke-width="4"/>
+  <g fill="#22685e"><circle cx="83" cy="748" r="5"/><circle cx="152" cy="815" r="6"/><circle cx="221" cy="781.5" r="5"/></g>
+  <g fill="#925527"><circle cx="378" cy="793" r="5"/><circle cx="516" cy="771" r="5"/></g>
+  <g class="tick" text-anchor="middle">
+    <text x="83" y="846">08</text><text x="152" y="846">09</text><text x="221" y="846">10</text>
+    <text x="378" y="846">08</text><text x="447" y="846">09</text><text x="516" y="846">10</text>
+  </g>
+  <text class="note" x="152" y="880" text-anchor="middle">0 kW · 点落在横轴上</text>
+  <text class="note" x="447" y="880" text-anchor="middle">空字段 · 曲线断开</text>
+</svg>

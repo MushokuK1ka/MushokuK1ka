@@ -41,6 +41,10 @@
     <article class="reading-article">
       <div class="article-content">
 <p>三份作业附件，最后应该在成绩表里占几行？这个练习的答案是两行。学生甲分两次交了同一个实验，学生乙交了一份报告，但用的章节标题和模板不同。按文件计数会给甲记两次成绩，把没读到的正文当成没写又会给乙错扣分。下面从一个空目录做起，亲手处理这两种情况。</p>
+<figure class="workflow-map">
+<a href="/images/project-guides/chaoxing-lab-grading-workflow.svg" aria-label="打开作业归组和评分原图"><img src="/images/project-guides/chaoxing-lab-grading-workflow.svg" width="500" height="602" decoding="async" alt="甲的首次报告和补件共用 R0001，乙的报告编为 R0002。评阅人按编号给分，教师在导表时用对照表还原学号。"></a>
+<figcaption>跟着甲的两份附件走一遍。初稿和补件都保留，到成绩表里只占一行。乙的材料也占一行，教师复核前，分数留空。</figcaption>
+</figure>
 <h2>第一次运行：造三份报告，不用账号</h2>
 <p>准备 Python 3.10 或更高版本。教学脚本只读自己生成的虚构 DOCX，全程在本机运行。Windows 打开 PowerShell，在准备放练习的目录执行下面的命令。如果电脑用 <code>python</code> 启动 Python，把第三行的 <code>py -3</code> 换成 <code>python</code>。也可以直接下载这个单文件放到练习目录。<a href="/examples/grade-lab.py" download="grade-lab.py">下载教学源码 grade-lab.py</a></p>
 <pre><code class="language-powershell">mkdir grading-lab
@@ -68,18 +72,11 @@ Get-Content -Encoding utf8 .\batch\review\batch.json
 <pre><code class="language-python">doc = Document(io.BytesIO(archive.read(member)))
 lines = [p.text.strip() for p in doc.paragraphs]
 if &quot;五、实验过程&quot; in lines:
+    # 跳过封面和标题本身，只把后续段落交给评阅人。
     start = lines.index(&quot;五、实验过程&quot;) + 1
     body = &quot;\n&quot;.join(lines[start:])
 </code></pre>
 <p>打开 <code>R0001-01.txt</code>，封面已经略去，正文里的虚构姓名也换成了「〔姓名〕」。<code>R0001-02.txt</code> 保留了甲补交的表尾测试。乙的报告用「实验步骤」作标题，所以没有生成 <code>R0002-01.txt</code>；<code>batch.json</code> 中仍保留 <code>R0002</code> 和原因。读不到规定章节只说明提取器没有找到入口，此时应查看原件。</p>
-<figure class="project-diagram" data-layout="fork">
-<figcaption>同一批附件生成两套材料，只有教师侧能从编号找回学号</figcaption>
-<ol>
-<li><strong>三份 DOCX</strong>先分成两组，再给每份报告保留组内序号。原 ZIP 留在本机。</li>
-<li><strong>评阅侧 · batch/review</strong>按 R0001 阅读正文和补件，填一行成绩。R0002 也占一行，但可以暂缓评分。</li>
-<li><strong>教师侧 · batch/private</strong>student-map.json 保存编号到学号的映射。出表时只在这一侧换回学号。</li>
-</ol>
-</figure>
 <h2>手工评两行，让脚本负责算术</h2>
 <p>先读甲的两份正文。第一份说明了位置检查、移动方向，还记录了把 20 插入 <code>[10, 30]</code> 的过程。补件覆盖了在表尾插入 40。两份合起来仍少一条越界测试，按本次尺度，实现在这一例不扣分，测试扣 5 分。乙的提取问题还在，保留空分数。</p>
 <p>用文本编辑器打开 <code>batch/review/grades.csv</code>，保留第一行表头，填成下面这样。用英文逗号分列，保存为 UTF-8；评语本身如果含英文逗号，要用英文双引号括起整段评语。</p>
@@ -90,6 +87,11 @@ R0002,复核,,,报告使用其他标题，教师需查看原件
 <pre><code class="language-powershell">&amp; $python grade-lab.py export
 </code></pre>
 <p>打开 <code>batch/private/评分结果.xlsx</code>。第一条成绩的学号应当完整显示为 <code>00000001</code>，分数是 <strong>95</strong>。下一条是 <code>00000002</code>，分数单元格为空。待复核如果填成数字 0，计算平均分时就会把它算作一次零分。程序把学号写成文本，把待复核的分数留空。</p>
+<p>写成绩表时，<code>ref</code> 是当前行的评阅编号，<code>mapping</code> 是教师保存的学号对照表。评分分支已经算好分数。遇到待复核的行，就把 <code>score</code> 设为 Python 的空值 <code>None</code>。</p>
+<pre><code class="language-python"># 到教师侧才换回学号。score 为 None 时，第二列就是空单元格。
+sheet.append([mapping[ref], score, deductions, note])
+sheet.cell(sheet.max_row, 1).data_type = &quot;s&quot;  # 学号列写作文本，保留开头的零。
+</code></pre>
 <p>可以故意改两次，看看哪里值得让程序把关。</p>
 <ul>
 <li>把甲的「测试扣分」从 5 改成 45，再运行 <code>export</code>。测试项上限是 40，本次导出会被拒绝，已有成绩表仍保留上一份结果。把 45 改回 5 后可重新导出；如果 Excel 正打开文件，先关掉它。</li>

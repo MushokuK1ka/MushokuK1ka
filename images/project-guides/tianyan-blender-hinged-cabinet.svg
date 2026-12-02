@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="776" viewBox="0 0 600 776" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">从 Blender 的门轴到 Unity 的开门动作</title>
+  <desc id="desc">柜体根节点分出固定支与转动支。FBX 同时保存网格和空对象。Unity 将 Hinge、ClosedTip、OpenTip 绑定到脚本，门尖绕轴转过九十度，固定搁板留在原位。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 8 4 0 8z" fill="#384f92"/></marker>
+    <marker id="motion" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 9 4.5 0 9z" fill="#925527"/></marker>
+    <style>
+      text{font-family:"Microsoft YaHei","Noto Sans CJK SC","PingFang SC",sans-serif;fill:#202b43}
+      .section{font-size:29px;font-weight:700}.label{font-size:24px;font-weight:650}.note{font-size:22px}
+      .code{font-family:Consolas,"Courier New",monospace;font-size:23px}
+      .link{fill:none;stroke:#384f92;stroke-width:3;stroke-linejoin:round;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="598" height="774" rx="18" fill="#f7f8fc" stroke="#c8cee1"/>
+
+  <text class="section" x="30" y="50">Blender · 把门轴放进层级</text>
+  <rect x="158" y="72" width="284" height="54" rx="10" fill="#e7ebf7" stroke="#384f92" stroke-width="2"/>
+  <text class="label" x="300" y="106" text-anchor="middle">柜体根节点</text>
+  <path class="link" d="M300 126v18H153v19"/>
+  <path class="link" d="M300 144h147v19"/>
+  <rect x="28" y="166" width="250" height="112" rx="10" fill="#e4f2ed" stroke="#22685e" stroke-width="2"/>
+  <text class="label" x="153" y="196" text-anchor="middle">固定支</text>
+  <text class="note" x="153" y="228" text-anchor="middle">柜壳、搁板</text>
+  <text class="code" x="153" y="257" text-anchor="middle">OpenTip</text>
+  <rect x="322" y="166" width="250" height="112" rx="10" fill="#fbefdf" stroke="#925527" stroke-width="2"/>
+  <text class="label" x="447" y="196" text-anchor="middle">转动支 · Hinge</text>
+  <text class="note" x="447" y="228" text-anchor="middle">门板、把手</text>
+  <text class="code" x="447" y="257" text-anchor="middle">ClosedTip</text>
+  <path d="M153 278v17h294v-17" fill="none" stroke="#384f92" stroke-width="3"/>
+  <path class="link" d="M300 295v25"/>
+
+  <path d="M44 327h50l20 20v60H44z" fill="#fff" stroke="#384f92" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M94 327v20h20" fill="none" stroke="#384f92" stroke-width="3"/>
+  <text class="code" x="79" y="383" text-anchor="middle">FBX</text>
+  <text class="label" x="140" y="355">整棵树一起导出</text>
+  <text class="note" x="140" y="391">Mesh 保留外形，Empty 保留门轴与端点。</text>
+  <path class="link" d="M300 411v28"/>
+  <rect x="28" y="447" width="544" height="123" rx="11" fill="#fff" stroke="#384f92" stroke-width="2"/>
+  <text class="section" x="48" y="484">Unity · 绑定三个 Transform</text>
+  <text class="note" x="48" y="520">Hinge 旋转；ClosedTip 跟着门尖走。</text>
+  <text class="note" x="48" y="550">OpenTip 固定在打开后门尖应到的位置。</text>
+  <path class="link" d="M300 571v28"/>
+
+  <g stroke-linejoin="round">
+    <path d="M71 649v-28h99v28" fill="#e4f2ed" stroke="#22685e" stroke-width="3"/>
+    <path d="M71 649h99" fill="none" stroke="#8092bd" stroke-width="6" stroke-dasharray="8 4"/>
+    <path d="M71 649v99" fill="none" stroke="#925527" stroke-width="7"/>
+    <circle cx="71" cy="649" r="7" fill="#fff" stroke="#202b43" stroke-width="3"/>
+    <circle cx="71" cy="748" r="6" fill="#925527"/>
+    <path d="M168 656a96 96 0 0 1-84 86" fill="none" stroke="#925527" stroke-width="3" marker-end="url(#motion)"/>
+  </g>
+  <text class="label" x="208" y="642">俯视 · 从关门到 90°</text>
+  <text class="note" x="208" y="679">虚线是关门位置。</text>
+  <text class="note" x="208" y="713">门尖沿圆弧到达目标点，</text>
+  <text class="note" x="208" y="745">铰链和搁板留在原位。</text>
+</svg>

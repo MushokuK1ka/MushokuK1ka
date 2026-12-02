@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="408" height="738" viewBox="0 0 408 738" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">花店招牌的两次审稿</title>
+  <desc id="desc">任务一先产生第一稿原图。审图时发现招牌越界，记录原因，退回原任务再画一次。第二稿居中，重新审图通过。导出时，合格原图进入 accepted，退稿说明进入 rejected；若无法判断，原图与说明进入 review。</desc>
+  <defs>
+    <style>
+      text { fill: #202b43; font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif; }
+      .title { font-size: 24px; font-weight: 700; }
+      .label { font-size: 19px; font-weight: 650; }
+      .body { font-size: 17px; }
+      .file { font: 17px ui-monospace, Consolas, monospace; }
+      .link { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+    </style>
+    <marker id="blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m0 0 8 4-8 4z" fill="#384f92"/></marker>
+    <marker id="amber" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m0 0 8 4-8 4z" fill="#925527"/></marker>
+    <marker id="green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m0 0 8 4-8 4z" fill="#22685e"/></marker>
+    <clipPath id="crop"><rect width="76" height="64" rx="3"/></clipPath>
+    <g id="shop">
+      <rect width="76" height="64" fill="#182b43"/>
+      <rect x="10" y="32" width="56" height="25" fill="#7f5a66"/>
+      <rect x="15" y="36" width="15" height="20" fill="#ffd37e"/>
+    </g>
+  </defs>
+  <rect width="408" height="738" rx="14" fill="#f7f8fc"/>
+  <text x="18" y="37" class="title">同一块招牌，两次审稿</text>
+  <text x="18" y="63" class="body">任务 0001 · 按图中顺序操作</text>
+
+  <rect x="18" y="82" width="372" height="93" rx="10" fill="#fff" stroke="#b9c6df"/>
+  <g transform="translate(30 96)" clip-path="url(#crop)">
+    <use href="#shop"/><text x="75" y="25" text-anchor="middle" font-size="14" font-weight="700" style="fill:white">雨夜花店</text>
+  </g>
+  <text x="122" y="118" class="label">出第一稿</text>
+  <text x="122" y="148" class="file">make 1 → 0001-1.svg</text>
+  <path d="M67 175v28" class="link" stroke="#384f92" marker-end="url(#blue)"/>
+
+  <rect x="18" y="206" width="372" height="68" rx="10" fill="#fff8ef" stroke="#d5b191"/>
+  <text x="32" y="233" class="label">审第一稿 · 退回</text>
+  <text x="32" y="258" class="body">打开原图，记录「招牌被右边缘截断」。</text>
+  <path d="M67 274v43" class="link" stroke="#925527" stroke-dasharray="6 4" marker-end="url(#amber)"/>
+  <text x="82" y="302" class="body">保留任务号和退稿原因</text>
+
+  <rect x="18" y="321" width="372" height="93" rx="10" fill="#fff" stroke="#b9c6df"/>
+  <g transform="translate(30 335)" clip-path="url(#crop)">
+    <use href="#shop"/><text x="38" y="25" text-anchor="middle" font-size="14" font-weight="700" style="fill:white">雨夜花店</text>
+  </g>
+  <text x="122" y="357" class="label">返工出第二稿</text>
+  <text x="122" y="387" class="file">make 1 → 0001-2.svg</text>
+  <path d="M67 414v28" class="link" stroke="#384f92" marker-end="url(#blue)"/>
+
+  <rect x="18" y="445" width="372" height="68" rx="10" fill="#edf5f1" stroke="#9bc4b6"/>
+  <text x="32" y="472" class="label">再审第二稿 · 通过</text>
+  <text x="32" y="497" class="body">打开新原图，确认「雨夜花店」四字完整。</text>
+  <path d="M67 513v37" class="link" stroke="#22685e" marker-end="url(#green)"/>
+  <text x="82" y="538" class="body">export 按每稿的结论分别写出</text>
+
+  <rect x="18" y="554" width="372" height="164" rx="10" fill="#fff" stroke="#bcc6d5"/>
+  <path d="M31 609h346m-346 53h346" stroke="#d8dfeb"/>
+  <text x="32" y="589" class="file">accepted/</text><text x="143" y="589" class="body">第二稿原图和通过说明</text>
+  <text x="32" y="642" class="file">rejected/</text><text x="143" y="642" class="body">第一稿的退回原因</text>
+  <text x="32" y="695" class="file">review/</text><text x="143" y="695" class="body">看不准时，另存原图与说明</text>
+</svg>

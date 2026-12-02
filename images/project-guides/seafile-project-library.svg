@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="868" viewBox="0 0 520 868" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">内网 Seafile 的 HTTPS 请求路径和冷备份范围</title>
+  <desc id="desc">浏览器先向内网 DNS 查询服务器 IPv4，再直接以 HTTPS 连接 Caddy 的 443 端口，并用已信任的根证书检查站点证书。Caddy 拒绝不在允许网段的 HTTP 请求，其余转给 seafile:80。Seafile 使用 MariaDB、文件对象存储和 Redis。冷备份保留配置、两个数据目录和 Caddy 的证书与私钥目录。</desc>
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m0 0 10 5-10 5z" fill="#384f92"/></marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m0 0 10 5-10 5z" fill="#22685e"/></marker>
+    <marker id="amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m0 0 10 5-10 5z" fill="#925527"/></marker>
+    <style>
+      text { font-family: system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #202b43; }
+      .heading { font-weight: 700; font-size: 23px; }
+      .body { font-size: 18px; }
+      .label { font-size: 17px; font-weight: 600; }
+      .mono { font-family: ui-monospace, Consolas, monospace; font-size: 18px; }
+      .icon { stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+      .link { fill: none; stroke-linejoin: round; stroke-width: 2.4; }
+    </style>
+  </defs>
+  <rect width="520" height="868" rx="14" fill="#f7f8fc"/>
+  <g stroke="#bdc8e3" fill="#fff">
+    <rect x="16" y="14" width="198" height="102" rx="12"/>
+    <rect x="308" y="14" width="196" height="102" rx="12"/>
+  </g>
+  <g transform="translate(31 34)" class="icon" color="#384f92">
+    <rect width="32" height="22" rx="3"/><path d="M10 28h12m-9-6-1 6m7-6 1 6"/>
+  </g>
+  <text x="73" y="56" class="heading">浏览器</text>
+  <text x="31" y="92" class="body">已信任内网根证书</text>
+  <text x="326" y="55" class="heading">内网 DNS</text>
+  <text x="326" y="91" class="body">A 记录给出 IPv4</text>
+  <g class="link" stroke="#384f92" marker-end="url(#blue)">
+    <path d="M216 48h88"/><path d="M306 100h-88"/>
+  </g>
+  <g class="label" text-anchor="middle"><text x="261" y="37">查主机名</text><text x="261" y="88">返回地址</text></g>
+  <rect x="8" y="159" width="504" height="536" rx="16" fill="#eaf0f5" stroke="#c4cddd"/>
+  <text x="496" y="184" text-anchor="end" class="label" fill="#384f92">Linux 主机</text>
+  <path d="M115 116v76" class="link" stroke="#384f92" marker-end="url(#blue)"/>
+  <text x="131" y="144" class="label">HTTPS · TCP 443</text>
+  <rect x="23" y="194" width="268" height="90" rx="12" fill="#fff" stroke="#384f92" stroke-width="2"/>
+  <g transform="translate(40 210)" class="icon" color="#384f92">
+    <path d="m13 0 12 4v8c0 8-8 13-12 15C9 25 1 20 1 12V4z"/><path d="m7 13 4 4 8-9"/>
+  </g>
+  <text x="76" y="232" class="heading">Caddy</text>
+  <text x="40" y="265" class="body">解密 HTTPS，检查来源网段</text>
+  <path d="M291 242h85" class="link" stroke="#925527" marker-end="url(#amber)"/>
+  <text x="335" y="231" text-anchor="middle" class="label">网段外</text>
+  <rect x="381" y="215" width="114" height="56" rx="10" fill="#fff3e8" stroke="#925527"/>
+  <text x="438" y="250" text-anchor="middle" class="heading">403</text>
+  <path d="M115 284v56" class="link" stroke="#22685e" marker-end="url(#green)"/>
+  <text x="130" y="318" class="label">允许的网段 → HTTP</text>
+  <rect x="23" y="342" width="472" height="76" rx="12" fill="#fff" stroke="#22685e" stroke-width="2"/>
+  <g transform="translate(39 360)" class="icon" color="#22685e">
+    <path d="M1 9V4a2 2 0 0 1 2-2h9l4 4h12v21H1z"/><path d="M2 10h25"/>
+  </g>
+  <text x="77" y="373" class="heading">Seafile</text><text x="181" y="373" class="mono">seafile:80</text>
+  <text x="77" y="401" class="body">检查账号和目标资料库的读写权限</text>
+  <path d="M48 418v233" class="link" stroke="#22685e"/>
+  <g class="link" stroke="#22685e" marker-end="url(#green)">
+    <path d="M48 468h31"/><path d="M48 560h31"/><path d="M48 651h31"/>
+  </g>
+  <g fill="#fff" stroke="#b2cfc8">
+    <rect x="83" y="432" width="412" height="76" rx="10"/>
+    <rect x="83" y="524" width="412" height="76" rx="10"/>
+    <rect x="83" y="616" width="412" height="65" rx="10"/>
+  </g>
+  <g transform="translate(98 451)" class="icon" color="#22685e">
+    <ellipse cx="13" cy="4" rx="12" ry="4"/><path d="M1 4v17c0 5 24 5 24 0V4M1 12c0 5 24 5 24 0"/>
+  </g>
+  <text x="137" y="460" class="heading">MariaDB</text><text x="137" y="490" class="body">账号、群组及共享记录</text>
+  <text x="479" y="460" text-anchor="end" class="mono">state/mysql</text>
+  <g transform="translate(98 542)" class="icon" color="#22685e">
+    <path d="m0 6 13-6 13 6-13 7zM0 13l13 7 13-7M0 20l13 7 13-7"/>
+  </g>
+  <text x="137" y="552" class="heading">文件与版本</text><text x="137" y="581" class="body">目录树、版本记录及文件数据块</text>
+  <text x="479" y="552" text-anchor="end" class="mono">state/files</text>
+  <g transform="translate(100 633)" class="icon" color="#22685e">
+    <path d="M16 0 2 16h10L9 28l14-17H13z"/>
+  </g>
+  <text x="137" y="644" class="heading">Redis</text><text x="227" y="644" class="body">缓存，可重建</text>
+  <text x="137" y="668" class="body">本例未挂载数据卷</text>
+  <rect x="13" y="711" width="494" height="144" rx="13" fill="#fff3e8" stroke="#925527" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="30" y="742" class="heading">冷备份</text><text x="124" y="741" class="mono">/opt/seafile-lab/</text>
+  <text x="30" y="776" class="body">停机后一起归档应用配置、文件卷和数据库卷。</text>
+  <text x="30" y="805" class="body">保留 <tspan class="mono">state/caddy</tspan> 中的证书与 CA 私钥，</text>
+  <text x="30" y="833" class="body">以及 <tspan class="mono">.env</tspan>、两个 Compose 文件和 Caddyfile。</text>
+</svg>

@@ -8,13 +8,9 @@ description: "在空白 Ubuntu 主机上用 Docker Compose 搭建 Seafile，让�
 
 准备一台有固定内网 IPv4 地址、可以联网拉取镜像的 Ubuntu Server 24.04 主机，以及同一局域网内的一台 Windows 电脑。给实验机分配 4 核、4 GB 内存，磁盘除了放交付文件，还要给历史版本和备份留出空间。本文在一台空主机上使用 443 端口和 Docker Compose。示例站名是 `files.example.test`。团队网段、服务器地址和密码由读者填写。[Seafile 硬件要求](https://manual.seafile.com/13.0/setup/system_requirements/)
 
-<figure class="project-diagram">
-<figcaption>从浏览器取回一个文件，会经过哪几层</figcaption>
-<ol>
-<li><strong>浏览器 → Caddy</strong>内网 DNS 给出服务器地址，Caddy 在 443 端口提供 HTTPS，并检查连接来自哪个网段。</li>
-<li><strong>Caddy → Seafile</strong>通过入口后，Seafile 再根据账号和资料库的共享关系判断能否读写。</li>
-<li><strong>Seafile → 存储</strong>MariaDB 保存账号和资料库管理记录，文件内容及目录版本另行持久化。Redis 提供缓存。</li>
-</ol>
+<figure class="workflow-map">
+<a href="/images/project-guides/seafile-project-library.svg" aria-label="打开内网项目盘架构图原图"><img src="/images/project-guides/seafile-project-library.svg" width="520" height="868" loading="lazy" decoding="async" alt="浏览器向内网 DNS 查询服务器地址，随后通过 HTTPS 连接 Caddy。Caddy 检查来源网段，Seafile 再按资料库权限决定能否读写。下方标出了数据库、文件和证书各自的备份位置。"></a>
+<figcaption>浏览器查到服务器地址后，直接连接 Caddy。Caddy 检查来源网段，Seafile 检查资料库权限。图下方列出了恢复文件和这些权限时需要保留的目录。</figcaption>
 </figure>
 
 ## 在空主机上装 Docker
@@ -58,6 +54,7 @@ umask 077
 curl -fsSLo seafile-server.yml https://manual.seafile.com/13.0/repo/docker/ce/seafile-server.yml
 read -rp '服务器内网 IPv4：' lan_ip
 read -rp '允许访问的客户端 IPv4 网段（CIDR）：' lan_cidr
+# 仅首次建站时生成密码。后续启动沿用同一份 .env。
 cat > .env <<EOF
 COMPOSE_FILE=seafile-server.yml,lan.yml
 COMPOSE_PATH_SEPARATOR=,
@@ -92,6 +89,7 @@ services:
   gateway:
     image: caddy:2-alpine
     restart: unless-stopped
+    # 只在指定的内网地址监听 HTTPS。
     ports:
       - "${LAN_IP:?请填写服务器内网地址}:443:443/tcp"
     environment:
@@ -114,6 +112,7 @@ services:
 {$LAN_HOST} {
     tls internal
     @team remote_ip {$LAN_CIDR}
+    # 允许网段的请求交给 Seafile，再由它检查账号权限。
     handle @team {
         reverse_proxy seafile:80
     }
@@ -141,6 +140,7 @@ docker compose logs --tail=60 gateway seafile
 Caddy 生成的根证书保存在 `state/caddy`。从服务器导出根证书的**公钥证书文件**，记录它的 SHA-256。在已经信任的文件传输通道中把这一个 `.crt` 交给测试电脑。带私钥的整个 Caddy 数据目录由服务器保管。
 
 ```bash
+# 只把根证书交给客户端，签发证书的私钥留在服务器上。
 docker compose cp gateway:/data/caddy/pki/authorities/local/root.crt ./seafile-lab-root.crt
 sha256sum seafile-lab-root.crt
 ```
@@ -192,8 +192,9 @@ cd /opt/seafile-lab
   umask 077
   install -d -m 0700 /var/backups/seafile-lab
   backup="/var/backups/seafile-lab/$(date +%Y%m%d-%H%M%S).tar.gz"
-  docker compose stop -t 120
+  # 停止写入后再一起归档文件和数据库。退出子终端时重新启动服务。
   trap 'docker compose start' EXIT
+  docker compose stop -t 120
   tar -C /opt -czf "$backup" seafile-lab
   tar -tzf "$backup" > /dev/null
 )

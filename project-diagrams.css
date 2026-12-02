@@ -1,3 +1,29 @@
+.article-content .workflow-map {
+  max-width: 36rem;
+  margin: 1.75rem auto;
+}
+.workflow-map > a {
+  display: block;
+  border-radius: .8rem;
+  cursor: zoom-in;
+}
+.workflow-map > a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.article-content .workflow-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .8rem;
+}
+.workflow-map > figcaption {
+  margin-top: .6rem;
+  color: var(--muted);
+  font-size: .9em;
+  line-height: 1.65;
+}
+
 .article-content .project-diagram {
   container-type: inline-size;
   margin: 1.6em 0;
